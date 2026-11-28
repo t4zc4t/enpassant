@@ -130,6 +130,22 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;8
          "&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap")
 
 
+# chess glyphs only, so the font stays tiny
+PIECES = "https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F&display=block"
+
+
+def live_block(boards, more_link):
+    link = '<a class="text-link" href="/live">All live boards</a>' if more_link else ""
+    return f"""  <section class="wrap block live" id="live" data-boards="{boards}" aria-labelledby="live-h" aria-live="polite">
+    <div class="block-head"><h2 id="live-h"><span class="live-dot" aria-hidden="true"></span>Live now</h2>{link}</div>
+    <p class="label live-note">Loading live games from Lichess…</p>
+    <div class="live-lead"></div>
+    <div class="live-grid"></div>
+    <p class="label fine">Games relayed by Lichess broadcasts. Pieces move as the players make their moves.</p>
+  </section>
+"""
+
+
 def esc(s):
     return html.escape(str(s), quote=True)
 
@@ -174,6 +190,7 @@ def head(title, desc, path):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="{FONTS}" rel="stylesheet">
+<link href="{PIECES}" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 <script src="/assets/theme.js"></script>
 <link rel="canonical" href="{url}">
@@ -280,7 +297,7 @@ def board():
 
 
 FEATURES = [
-    ("live", "Live", "Live boards", "Top games as they happen, with the engine's view, both clocks and rating changes the moment a game ends.", "Planned"),
+    ("live", "Live", "Live boards", "Top games as they happen, moving piece by piece with both clocks ticking. The engine's view and rating changes come next.", "New"),
     ("events", "Odds", "Tournament odds", "Each player's chance of winning an event, simulated again after every game.", "Planned"),
     ("rankings", "FIDE", "Rankings", "The FIDE top 100 in standard, rapid and blitz: open, women, juniors, girls and the India list.", "New"),
     ("players", "Players", "Player pages", "Rating history, peak, opening fingerprint and how each player handles the clock.", "Planned"),
@@ -336,6 +353,7 @@ def home(data=None):
     {board()}
   </section>
 
+{live_block(4, True)}
 {top_ten(data)}
   <section class="wrap block" aria-labelledby="whats-here">
     <div class="block-head"><h2 id="whats-here">What's here</h2></div>
@@ -346,7 +364,7 @@ def home(data=None):
   </section>
 </main>
 """
-    return head(f"{NAME} · Live chess, FIDE rankings and tournament odds", desc, "/") + header(None) + body + FOOTER
+    return head(f"{NAME} · Live chess, FIDE rankings and tournament odds", desc, "/") + header(None) + body + footer("live.js")
 
 
 def page(slug):
@@ -376,6 +394,20 @@ def page(slug):
 </main>
 """
     return head(f"{p['title']} · {NAME}", p["desc"], f"/{slug}") + header(slug) + body + FOOTER
+
+
+def live_page():
+    p = PAGES["live"]
+    body = f"""
+<main id="main" tabindex="-1">
+  <section class="wrap page-head">
+    <h1 class="page-title">{esc(p['head'])}</h1>
+    <p class="lede">Every top game being played right now, straight from the board. Clocks tick down for the player to move, and each move slides in as it's made.</p>
+  </section>
+{live_block(12, False)}
+</main>
+"""
+    return head(f"{p['title']} · {NAME}", p["desc"], "/live") + header("live") + body + footer("live.js")
 
 
 def rankings(data):
@@ -433,6 +465,7 @@ def write():
     files = {"index.html": home(data), "404.html": not_found()}
     files.update({f"{slug}.html": page(slug) for slug in PAGES})
     files["rankings.html"] = rankings(data)
+    files["live.html"] = live_page()
     for name, text in files.items():
         (SITE / name).write_text(text, encoding="utf-8", newline="\n")
     return sorted(files)
