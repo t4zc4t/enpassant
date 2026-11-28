@@ -4,6 +4,8 @@ A site for top-level chess. Live boards from the big events, FIDE rankings, each
 
 I'm building it one part at a time. The base design is up in the same two looks as my other projects (Port Mafia dark, Detective Agency light), with an outline of every page. The rankings page has the FIDE top 100 in standard, rapid and blitz, for the open list, women, juniors, girls and India, and the homepage shows the world top 10.
 
+The homepage and the live page also show the top games being played right now. They come straight from Lichess broadcasts in the visitor's browser, so there's no server in between. A title match like the World Championship gets the big board with a countdown before the game starts, and every board moves piece by piece with the clocks ticking for whoever is to move.
+
 ## Running it locally
 
 Everything is plain Python 3 with no packages to install.

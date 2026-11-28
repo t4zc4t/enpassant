@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F&display=block" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 <script src="/assets/theme.js"></script>
 <link rel="canonical" href="https://en-passant.pages.dev/">
@@ -69,6 +70,14 @@
       </figure>
   </section>
 
+  <section class="wrap block live" id="live" data-boards="4" aria-labelledby="live-h" aria-live="polite">
+    <div class="block-head"><h2 id="live-h"><span class="live-dot" aria-hidden="true"></span>Live now</h2><a class="text-link" href="/live">All live boards</a></div>
+    <p class="label live-note">Loading live games from Lichess…</p>
+    <div class="live-lead"></div>
+    <div class="live-grid"></div>
+    <p class="label fine">Games relayed by Lichess broadcasts. Pieces move as the players make their moves.</p>
+  </section>
+
   <section class="wrap block" aria-labelledby="top-ten">
     <div class="block-head"><h2 id="top-ten">World top 10</h2><a class="text-link" href="/rankings">Full rankings</a></div>
     <p class="label intro">Standard, FIDE rating list, November 2026</p>
@@ -96,9 +105,9 @@
     <p class="label intro">The site is being built one part at a time. Rankings are up, the rest follows.</p>
     <div class="features">
       <a class="fcard" href="/live">
-        <div class="fcard-top"><span class="fcard-kind">LIVE</span><span class="pill">Planned</span></div>
+        <div class="fcard-top"><span class="fcard-kind">LIVE</span><span class="pill pill-next">New</span></div>
         <span class="fcard-name">Live boards</span>
-        <p class="fcard-text">Top games as they happen, with the engine's view, both clocks and rating changes the moment a game ends.</p>
+        <p class="fcard-text">Top games as they happen, moving piece by piece with both clocks ticking. The engine's view and rating changes come next.</p>
       </a>
       <a class="fcard" href="/events">
         <div class="fcard-top"><span class="fcard-kind">ODDS</span><span class="pill">Planned</span></div>
@@ -150,5 +159,6 @@
     <span>Data from FIDE and Lichess</span>
   </div>
 </footer>
+<script src="/assets/live.js"></script>
 </body>
 </html>
