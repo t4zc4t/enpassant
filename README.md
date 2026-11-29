@@ -4,7 +4,7 @@ A site for top-level chess. Live boards from the big events, FIDE rankings, each
 
 I'm building it one part at a time. The base design is up in the same two looks as my other projects (Port Mafia dark, Detective Agency light), with an outline of every page. The rankings page has the FIDE top 100 in standard, rapid and blitz, for the open list, women, juniors, girls and India, and the homepage shows the world top 10.
 
-The homepage and the live page also show the top games being played right now. They come straight from Lichess broadcasts in the visitor's browser, so there's no server in between. A title match like the World Championship gets the big board with a countdown before the game starts, and every board moves piece by piece with the clocks ticking for whoever is to move.
+The homepage opens on a big live board. During a World Championship or Candidates it follows that match: while a game is on, the moves come in as they're played, and between games it replays the last game move by move with the clocks running and counts down to the next one. Below it, the other top games being played right now, each board moving as the players move, with each player's rating change once a game ends (FIDE's formula). It all comes straight from Lichess broadcasts in the visitor's browser, so there's no server in between.
 
 ## Running it locally
 
@@ -24,4 +24,8 @@ FIDE publishes one combined file with every rated player, about 50 MB zipped. FI
 
 ## Data
 
-Ratings come from FIDE's rating lists and games will come from Lichess broadcasts. Nothing is stored from Chess.com.
+Ratings come from FIDE's rating lists and games from Lichess broadcasts. Nothing is stored from Chess.com.
+
+## Credits
+
+Chess pieces are the Chessnut set by Alexis Luengas (Apache 2.0, licence in `site/assets/pieces`). Move rules come from chess.js by Jeff Hlywa (BSD-2-Clause, licence in `site/assets/vendor`).
