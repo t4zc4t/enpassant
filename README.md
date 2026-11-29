@@ -4,7 +4,7 @@ A site for top-level chess. Live boards from the big events, FIDE rankings, each
 
 I'm building it one part at a time. The base design is up in the same two looks as my other projects (Port Mafia dark, Detective Agency light), with an outline of every page. The rankings page has the FIDE top 100 in standard, rapid and blitz, for the open list, women, juniors, girls and India, and the homepage shows the world top 10.
 
-The homepage opens on a big live board. During a World Championship or Candidates it follows that match: while a game is on, the moves come in as they're played, and between games it replays the last game move by move with the clocks running and counts down to the next one. Below it, the other top games being played right now, each board moving as the players move, with each player's rating change once a game ends (FIDE's formula). It all comes straight from Lichess broadcasts in the visitor's browser, so there's no server in between.
+The homepage opens on the big match of the moment, like the World Championship. While a game is on it sits on the latest position and new moves come in as they're played; between games it plays the last game through slowly, with a countdown to the next one. Below it are three other live games, and the live page has all of them. Any board opens on its own game page, where you can go back and forward through the moves (buttons or arrow keys), click any move in the list, and read what each move did in plain words, with the time it took and the material count. Finished games show each player's rating change, worked out with FIDE's formula. All of it comes straight from Lichess broadcasts in the visitor's browser, so there's no server in between.
 
 ## Running it locally
 

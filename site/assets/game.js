@@ -1,0 +1,88 @@
+// one game, full size: step through it, read every move, follow it live
+import { API, el, nice, short, get, gameLink } from '/assets/board.js';
+import { Viewer, readGame } from '/assets/viewer.js';
+
+const page = document.getElementById('game');
+const params = new URLSearchParams(location.search);
+const roundId = params.get('round');
+const gameId = params.get('game');
+const ok = id => id && /^[A-Za-z0-9]{8}$/.test(id);
+
+const head = {
+  event: page.querySelector('.game-event'),
+  title: page.querySelector('.game-title'),
+  status: page.querySelector('.game-status'),
+};
+
+function fail(text) {
+  head.title.textContent = 'Game not found';
+  head.status.textContent = text;
+  page.classList.add('ready');
+}
+
+function status(h, live) {
+  const bits = [];
+  if (live) bits.push(el('span', 'tag live', 'Live'), el('span', '', 'new moves show up by themselves'));
+  else if (h.Result && h.Result !== '*') {
+    const word = h.Result === '1-0' ? `${short(h.White)} won` : h.Result === '0-1' ? `${short(h.Black)} won` : 'Drawn';
+    bits.push(el('span', 'tag', 'Finished'), el('span', '', `${word} · ${h.Result.replace(/1\/2/g, '½')}`));
+  }
+  if (h.Opening) bits.push(el('span', 'game-opening', '· ' + h.Opening));
+  head.status.replaceChildren(...bits);
+}
+
+async function others() {
+  // the rest of the round, to hop between boards
+  try {
+    const data = await get(`${API}/broadcast/-/-/${roundId}`);
+    const box = page.querySelector('.game-others');
+    const links = data.games.filter(g => g.id !== gameId).map(g => {
+      const a = el('a', 'chip-link');
+      a.href = gameLink(roundId, g.id);
+      const [w, b] = g.players || [];
+      a.append(el('span', '', `${short(w && w.name)} – ${short(b && b.name)}`));
+      if (g.status && g.status !== '*') a.append(el('b', 'mono', g.status.replace(/1\/2/g, '½')));
+      else a.append(el('i', 'dot'));
+      return a;
+    });
+    if (links.length) {
+      box.querySelector('.game-others-list').replaceChildren(...links);
+      box.hidden = false;
+    }
+  } catch (e) { /* the page works without it */ }
+}
+
+(async () => {
+  if (!ok(roundId) || !ok(gameId)) return fail('This link is missing the game it should open.');
+  const url = `${API}/study/${roundId}/${gameId}.pgn?clocks=true`;
+  let game;
+  try { game = readGame(await get(url, 'pgn')); }
+  catch (e) { return fail("Lichess didn't have this game, or couldn't be reached just now."); }
+
+  const h = game.headers;
+  const live = !h.Result || h.Result === '*';
+  document.title = `${nice(h.White)} vs ${nice(h.Black)} · EnPassant`;
+  head.title.textContent = `${short(h.White)} vs ${short(h.Black)}`;
+  head.event.textContent = [h.BroadcastName || h.Event, h.Round ? `round ${h.Round.split('.')[0]}` : ''].filter(Boolean).join(' · ');
+  if (h.BroadcastURL) head.event.href = h.BroadcastURL;
+  status(h, live);
+
+  const viewer = new Viewer(page.querySelector('.game-viewer'), { speed: 1800 });
+  viewer.load(game, { at: 'end', live });
+  page.classList.add('ready');
+  others();
+
+  if (live) {
+    const poll = async () => {
+      if (!document.hidden) {
+        try {
+          const g = readGame(await get(url, 'pgn'));
+          viewer.update(g);
+          if (g.headers.Result && g.headers.Result !== '*') { status(g.headers, false); viewer.live = false; viewer.paint(); return; }
+        } catch (e) { /* next time */ }
+      }
+      setTimeout(poll, 8000);
+    };
+    setTimeout(poll, 8000);
+  }
+})();
