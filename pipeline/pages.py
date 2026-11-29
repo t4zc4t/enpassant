@@ -132,37 +132,52 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;8
 
 def live_block(boards, heading, more_link):
     link = '<a class="text-link" href="/live">Every live board</a>' if more_link else ""
-    return f"""  <section class="wrap block live" id="live" data-boards="{boards}" aria-labelledby="live-h">
-    <div class="block-head"><h2 id="live-h"><span class="live-dot" aria-hidden="true"></span>{heading}</h2>{link}</div>
+    top = (f'<div class="block-head"><h2 id="live-h"><span class="live-dot" aria-hidden="true"></span>{heading}</h2>{link}</div>'
+           if heading else "")
+    label = 'aria-labelledby="live-h"' if heading else 'aria-label="Live games"'
+    return f"""  <section class="wrap block live" id="live" data-boards="{boards}" {label}>
+    {top}
     <p class="label live-note">Loading live games from Lichess…</p>
     <div class="live-grid"></div>
   </section>
 """
 
 
-def player_bar(pos):
-    return (f'<div class="stage-player {pos}"><span class="sp-title"></span><span class="sp-name"></span>'
-            f'<span class="sp-rating mono"></span><span class="sp-clock mono"></span></div>')
-
-
 def stage():
-    """the big board at the top of the homepage, filled in by live.js"""
-    return f"""  <section class="wrap stage" id="stage" aria-label="Featured game">
-    <div class="stage-info">
-      <a class="stage-event" href="https://lichess.org/broadcast" target="_blank" rel="noopener">Live from the top events</a>
-      <h1 class="stage-title">Top chess, move by move</h1>
-      <p class="stage-status"></p>
-      <p class="stage-opening"></p>
-      <ol class="stage-moves mono" aria-label="Latest moves"></ol>
-      <div class="stage-progress" aria-hidden="true"><span></span></div>
+    """the featured game at the top of the homepage, filled in by live.js"""
+    return """  <section class="wrap stage" id="stage" aria-label="Featured game">
+    <div class="stage-head">
+      <div class="stage-text">
+        <a class="stage-event" href="https://lichess.org/broadcast" target="_blank" rel="noopener">Live from the top events</a>
+        <h1 class="stage-title">Top chess, move by move</h1>
+        <p class="stage-status"></p>
+      </div>
+      <a class="btn btn-quiet stage-open" href="/live">Open full game</a>
     </div>
-    <div class="stage-play">
-      {player_bar("top")}
-      <div class="stage-board"></div>
-      {player_bar("bottom")}
-    </div>
+    <div class="stage-viewer"></div>
   </section>
 """
+
+
+def game_page():
+    body = """
+<main id="main" tabindex="-1">
+  <section class="wrap game" id="game">
+    <div class="game-head">
+      <a class="game-event" href="/live">Live game</a>
+      <h1 class="game-title">Loading the game…</h1>
+      <p class="game-status"></p>
+    </div>
+    <div class="game-viewer"></div>
+    <div class="game-others" hidden>
+      <h2 class="panel-title">Other games in this round</h2>
+      <div class="game-others-list"></div>
+    </div>
+  </section>
+</main>
+"""
+    return (head(f"Live game · {NAME}", "One top chess game, move by move: step through it, read what every move does, and follow it live.", "/game")
+            + header("live") + body + footer("game.js"))
 
 
 def esc(s):
@@ -264,7 +279,7 @@ FOOTER_TOP = """
 def footer(*scripts):
     # live.js is a module so it can import the chess rules
     module = ' type="module"'
-    tags = "".join(f'<script{module if s == "live.js" else ""} src="/assets/{s}"></script>\n' for s in scripts)
+    tags = "".join(f'<script{module if s in ("live.js", "game.js") else ""} src="/assets/{s}"></script>\n' for s in scripts)
     return FOOTER_TOP + tags + "</body>\n</html>\n"
 
 
@@ -294,7 +309,7 @@ def home(data=None):
     body = f"""
 <main id="main" tabindex="-1">
 {stage()}
-{live_block(6, "Also live", True)}
+{live_block(3, "Also live", True)}
 {top_ten(data)}
 </main>
 """
@@ -329,9 +344,9 @@ def live_page():
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
-    <p class="lede">Every top game being played right now. Clocks tick down for the player to move, each move slides in as it's made, and finished games show what they did to each player's rating.</p>
+    <p class="lede">Every top game being played right now. Click any board to open it full size, step back through the moves and read what each one does.</p>
   </section>
-{live_block(12, "Live now", False)}
+{live_block(12, None, False)}
 </main>
 """
     return head(f"{p['title']} · {NAME}", p["desc"], "/live") + header("live") + body + footer("live.js")
@@ -393,6 +408,7 @@ def write():
     files.update({f"{slug}.html": page(slug) for slug in PAGES})
     files["rankings.html"] = rankings(data)
     files["live.html"] = live_page()
+    files["game.html"] = game_page()
     for name, text in files.items():
         (SITE / name).write_text(text, encoding="utf-8", newline="\n")
     return sorted(files)

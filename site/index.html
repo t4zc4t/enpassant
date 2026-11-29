@@ -47,22 +47,18 @@
 
 <main id="main" tabindex="-1">
   <section class="wrap stage" id="stage" aria-label="Featured game">
-    <div class="stage-info">
-      <a class="stage-event" href="https://lichess.org/broadcast" target="_blank" rel="noopener">Live from the top events</a>
-      <h1 class="stage-title">Top chess, move by move</h1>
-      <p class="stage-status"></p>
-      <p class="stage-opening"></p>
-      <ol class="stage-moves mono" aria-label="Latest moves"></ol>
-      <div class="stage-progress" aria-hidden="true"><span></span></div>
+    <div class="stage-head">
+      <div class="stage-text">
+        <a class="stage-event" href="https://lichess.org/broadcast" target="_blank" rel="noopener">Live from the top events</a>
+        <h1 class="stage-title">Top chess, move by move</h1>
+        <p class="stage-status"></p>
+      </div>
+      <a class="btn btn-quiet stage-open" href="/live">Open full game</a>
     </div>
-    <div class="stage-play">
-      <div class="stage-player top"><span class="sp-title"></span><span class="sp-name"></span><span class="sp-rating mono"></span><span class="sp-clock mono"></span></div>
-      <div class="stage-board"></div>
-      <div class="stage-player bottom"><span class="sp-title"></span><span class="sp-name"></span><span class="sp-rating mono"></span><span class="sp-clock mono"></span></div>
-    </div>
+    <div class="stage-viewer"></div>
   </section>
 
-  <section class="wrap block live" id="live" data-boards="6" aria-labelledby="live-h">
+  <section class="wrap block live" id="live" data-boards="3" aria-labelledby="live-h">
     <div class="block-head"><h2 id="live-h"><span class="live-dot" aria-hidden="true"></span>Also live</h2><a class="text-link" href="/live">Every live board</a></div>
     <p class="label live-note">Loading live games from Lichess…</p>
     <div class="live-grid"></div>
