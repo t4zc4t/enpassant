@@ -4,22 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EnPassant · Live chess, FIDE rankings and tournament odds</title>
-<meta name="description" content="Live top chess games with the engine&#x27;s view and both clocks, FIDE rankings, tournament odds updated after every game, player pages and a prodigy tracker.">
+<meta name="description" content="Live top chess on a moving board: the World Championship and the big events move by move, with clocks, rating changes and the FIDE rankings.">
 <meta name="theme-color" content="#0B0909">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F&display=block" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 <script src="/assets/theme.js"></script>
 <link rel="canonical" href="https://en-passant.pages.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EnPassant">
 <meta property="og:title" content="EnPassant · Live chess, FIDE rankings and tournament odds">
-<meta property="og:description" content="Live top chess games with the engine&#x27;s view and both clocks, FIDE rankings, tournament odds updated after every game, player pages and a prodigy tracker.">
+<meta property="og:description" content="Live top chess on a moving board: the World Championship and the big events move by move, with clocks, rating changes and the FIDE rankings.">
 <meta property="og:url" content="https://en-passant.pages.dev/">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "EnPassant", "url": "https://en-passant.pages.dev/", "description": "Live top chess games with the engine's view and both clocks, FIDE rankings, tournament odds updated after every game, player pages and a prodigy tracker."}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "EnPassant", "url": "https://en-passant.pages.dev/", "description": "Live top chess on a moving board: the World Championship and the big events move by move, with clocks, rating changes and the FIDE rankings."}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -47,35 +46,26 @@
 </header>
 
 <main id="main" tabindex="-1">
-  <section class="wrap hero">
-    <div class="hero-copy">
-      <p class="label">Top-level chess, followed move by move</p>
-      <h1 class="hero-title">Every game, every clock, every rating point.</h1>
-      <p class="lede">Live boards from the big events, FIDE rankings, each player's chance of winning a tournament after every round, and the numbers behind how the best players actually play.</p>
-      <div class="cta">
-        <a class="btn btn-solid" href="/rankings">See the rankings</a>
-        <a class="btn btn-quiet" href="/live">Live boards</a>
-      </div>
+  <section class="wrap stage" id="stage" aria-label="Featured game">
+    <div class="stage-info">
+      <a class="stage-event" href="https://lichess.org/broadcast" target="_blank" rel="noopener">Live from the top events</a>
+      <h1 class="stage-title">Top chess, move by move</h1>
+      <p class="stage-status"></p>
+      <p class="stage-opening"></p>
+      <ol class="stage-moves mono" aria-label="Latest moves"></ol>
+      <div class="stage-progress" aria-hidden="true"><span></span></div>
     </div>
-    <figure class="board-card" aria-label="An en passant capture on the board">
-        <div class="board-wrap">
-          <div class="board">
-            <div class="ranks"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
-            <div class="squares"><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-b"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq"></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-b"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-ghost"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq dk"></span><span class="sq"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-b"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-b"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq"></span><span class="sq"></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-b"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq"></span><span class="sq dk to"></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-b"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq gone"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-b"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq dk from"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-w"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-w"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-w"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq"></span><span class="sq"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-w"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-w"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-w"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq"></span><span class="sq dk"><svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-w"><circle cx="22.5" cy="12" r="6"/><path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/><rect x="10" y="35" width="25" height="5" rx="1.5"/></g></svg></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><span class="sq dk"></span><span class="sq"></span><svg class="board-arrow" viewBox="0 0 8 8" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path class="arrow-tip" d="M0 0L10 5L0 10z"/></marker></defs><line x1="4.5" y1="3.5" x2="3.78" y2="2.78" class="arrow-line" marker-end="url(#tip)"/></svg></div>
-            <span></span>
-            <div class="files"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
-          </div>
-        </div>
-        <figcaption class="board-cap">Black plays <b>d7–d5</b>, and White's pawn on e5 takes it <b>en passant</b>, landing on d6.</figcaption>
-      </figure>
+    <div class="stage-play">
+      <div class="stage-player top"><span class="sp-title"></span><span class="sp-name"></span><span class="sp-rating mono"></span><span class="sp-clock mono"></span></div>
+      <div class="stage-board"></div>
+      <div class="stage-player bottom"><span class="sp-title"></span><span class="sp-name"></span><span class="sp-rating mono"></span><span class="sp-clock mono"></span></div>
+    </div>
   </section>
 
-  <section class="wrap block live" id="live" data-boards="4" aria-labelledby="live-h" aria-live="polite">
-    <div class="block-head"><h2 id="live-h"><span class="live-dot" aria-hidden="true"></span>Live now</h2><a class="text-link" href="/live">All live boards</a></div>
+  <section class="wrap block live" id="live" data-boards="6" aria-labelledby="live-h">
+    <div class="block-head"><h2 id="live-h"><span class="live-dot" aria-hidden="true"></span>Also live</h2><a class="text-link" href="/live">Every live board</a></div>
     <p class="label live-note">Loading live games from Lichess…</p>
-    <div class="live-lead"></div>
     <div class="live-grid"></div>
-    <p class="label fine">Games relayed by Lichess broadcasts. Pieces move as the players make their moves.</p>
   </section>
 
   <section class="wrap block" aria-labelledby="top-ten">
@@ -100,57 +90,6 @@
     </div>
   </section>
 
-  <section class="wrap block" aria-labelledby="whats-here">
-    <div class="block-head"><h2 id="whats-here">What's here</h2></div>
-    <p class="label intro">The site is being built one part at a time. Rankings are up, the rest follows.</p>
-    <div class="features">
-      <a class="fcard" href="/live">
-        <div class="fcard-top"><span class="fcard-kind">LIVE</span><span class="pill pill-next">New</span></div>
-        <span class="fcard-name">Live boards</span>
-        <p class="fcard-text">Top games as they happen, moving piece by piece with both clocks ticking. The engine's view and rating changes come next.</p>
-      </a>
-      <a class="fcard" href="/events">
-        <div class="fcard-top"><span class="fcard-kind">ODDS</span><span class="pill">Planned</span></div>
-        <span class="fcard-name">Tournament odds</span>
-        <p class="fcard-text">Each player's chance of winning an event, simulated again after every game.</p>
-      </a>
-      <a class="fcard" href="/rankings">
-        <div class="fcard-top"><span class="fcard-kind">FIDE</span><span class="pill pill-next">New</span></div>
-        <span class="fcard-name">Rankings</span>
-        <p class="fcard-text">The FIDE top 100 in standard, rapid and blitz: open, women, juniors, girls and the India list.</p>
-      </a>
-      <a class="fcard" href="/players">
-        <div class="fcard-top"><span class="fcard-kind">PLAYERS</span><span class="pill">Planned</span></div>
-        <span class="fcard-name">Player pages</span>
-        <p class="fcard-text">Rating history, peak, opening fingerprint and how each player handles the clock.</p>
-      </a>
-      <a class="fcard" href="/prodigies">
-        <div class="fcard-top"><span class="fcard-kind">JUNIORS</span><span class="pill">Planned</span></div>
-        <span class="fcard-name">Prodigy tracker</span>
-        <p class="fcard-text">Today's juniors against the greats, rating by rating at the same age.</p>
-      </a>
-      <a class="fcard" href="/compare">
-        <div class="fcard-top"><span class="fcard-kind">H2H</span><span class="pill">Planned</span></div>
-        <span class="fcard-name">Head to head</span>
-        <p class="fcard-text">Two players side by side: ratings, peaks and their record against each other.</p>
-      </a>
-      <a class="fcard" href="/match">
-        <div class="fcard-top"><span class="fcard-kind">YOU</span><span class="pill">Planned</span></div>
-        <span class="fcard-name">Play like a GM</span>
-        <p class="fcard-text">Type a Lichess username to see which top player your openings are closest to.</p>
-      </a>
-      <a class="fcard" href="/upsets">
-        <div class="fcard-top"><span class="fcard-kind">UPSETS</span><span class="pill">Planned</span></div>
-        <span class="fcard-name">Upset tracker</span>
-        <p class="fcard-text">The biggest wins by the lower-rated player, by month and by event.</p>
-      </a>
-      <a class="fcard" href="/spirit">
-        <div class="fcard-top"><span class="fcard-kind">SPIRIT</span><span class="pill">Planned</span></div>
-        <span class="fcard-name">Fighting spirit</span>
-        <p class="fcard-text">Who fights on in classical chess, and who takes the quick draw.</p>
-      </a>
-    </div>
-  </section>
 </main>
 
 <footer>
@@ -159,6 +98,6 @@
     <span>Data from FIDE and Lichess</span>
   </div>
 </footer>
-<script src="/assets/live.js"></script>
+<script type="module" src="/assets/live.js"></script>
 </body>
 </html>

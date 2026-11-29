@@ -130,18 +130,37 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;8
          "&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap")
 
 
-# chess glyphs only, so the font stays tiny
-PIECES = "https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F&display=block"
-
-
-def live_block(boards, more_link):
-    link = '<a class="text-link" href="/live">All live boards</a>' if more_link else ""
-    return f"""  <section class="wrap block live" id="live" data-boards="{boards}" aria-labelledby="live-h" aria-live="polite">
-    <div class="block-head"><h2 id="live-h"><span class="live-dot" aria-hidden="true"></span>Live now</h2>{link}</div>
+def live_block(boards, heading, more_link):
+    link = '<a class="text-link" href="/live">Every live board</a>' if more_link else ""
+    return f"""  <section class="wrap block live" id="live" data-boards="{boards}" aria-labelledby="live-h">
+    <div class="block-head"><h2 id="live-h"><span class="live-dot" aria-hidden="true"></span>{heading}</h2>{link}</div>
     <p class="label live-note">Loading live games from Lichess…</p>
-    <div class="live-lead"></div>
     <div class="live-grid"></div>
-    <p class="label fine">Games relayed by Lichess broadcasts. Pieces move as the players make their moves.</p>
+  </section>
+"""
+
+
+def player_bar(pos):
+    return (f'<div class="stage-player {pos}"><span class="sp-title"></span><span class="sp-name"></span>'
+            f'<span class="sp-rating mono"></span><span class="sp-clock mono"></span></div>')
+
+
+def stage():
+    """the big board at the top of the homepage, filled in by live.js"""
+    return f"""  <section class="wrap stage" id="stage" aria-label="Featured game">
+    <div class="stage-info">
+      <a class="stage-event" href="https://lichess.org/broadcast" target="_blank" rel="noopener">Live from the top events</a>
+      <h1 class="stage-title">Top chess, move by move</h1>
+      <p class="stage-status"></p>
+      <p class="stage-opening"></p>
+      <ol class="stage-moves mono" aria-label="Latest moves"></ol>
+      <div class="stage-progress" aria-hidden="true"><span></span></div>
+    </div>
+    <div class="stage-play">
+      {player_bar("top")}
+      <div class="stage-board"></div>
+      {player_bar("bottom")}
+    </div>
   </section>
 """
 
@@ -190,7 +209,6 @@ def head(title, desc, path):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="{FONTS}" rel="stylesheet">
-<link href="{PIECES}" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 <script src="/assets/theme.js"></script>
 <link rel="canonical" href="{url}">
@@ -244,70 +262,13 @@ FOOTER_TOP = """
 
 
 def footer(*scripts):
-    tags = "".join(f'<script src="/assets/{s}"></script>\n' for s in scripts)
+    # live.js is a module so it can import the chess rules
+    module = ' type="module"'
+    tags = "".join(f'<script{module if s == "live.js" else ""} src="/assets/{s}"></script>\n' for s in scripts)
     return FOOTER_TOP + tags + "</body>\n</html>\n"
 
 
 FOOTER = footer()
-
-# the pawn, drawn on a 45 x 45 square
-PAWN = ('<circle cx="22.5" cy="12" r="6"/>'
-        '<path d="M16.5 20h12l-2 3.5c3 3.5 4.5 8 4.5 12h-17c0-4 1.5-8.5 4.5-12z"/>'
-        '<rect x="10" y="35" width="25" height="5" rx="1.5"/>')
-
-
-def board():
-    """the en passant capture: White's e5 pawn takes the d5 pawn that just came from d7"""
-    pieces = {
-        "a2": "w", "b2": "w", "c3": "w", "f2": "w", "g3": "w", "h2": "w", "e5": "w",
-        "a7": "b", "b6": "b", "c7": "b", "d5": "b", "f7": "b", "g7": "b", "h6": "b",
-    }
-    marks = {"e5": "from", "d6": "to", "d5": "gone"}
-    cells = []
-    for rank in range(8, 0, -1):
-        for f, file in enumerate("abcdefgh"):
-            sq = f"{file}{rank}"
-            dark = (f + rank) % 2 == 1
-            cls = "sq" + (" dk" if dark else "") + (f" {marks[sq]}" if sq in marks else "")
-            inner = ""
-            if sq in pieces:
-                inner = f'<svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-{pieces[sq]}">{PAWN}</g></svg>'
-            elif sq == "d7":
-                inner = f'<svg viewBox="0 0 45 45" aria-hidden="true"><g class="pawn-ghost">{PAWN}</g></svg>'
-            cells.append(f'<span class="{cls}">{inner}</span>')
-    ranks = "".join(f"<span>{r}</span>" for r in range(8, 0, -1))
-    files = "".join(f"<span>{f}</span>" for f in "abcdefgh")
-    # arrow from e5 to d6, laid over the 64 squares
-    arrow = ('<svg class="board-arrow" viewBox="0 0 8 8" aria-hidden="true">'
-             '<defs><marker id="tip" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto">'
-             '<path class="arrow-tip" d="M0 0L10 5L0 10z"/></marker></defs>'
-             '<line x1="4.5" y1="3.5" x2="3.78" y2="2.78" class="arrow-line" marker-end="url(#tip)"/>'
-             '</svg>')
-    return f"""<figure class="board-card" aria-label="An en passant capture on the board">
-        <div class="board-wrap">
-          <div class="board">
-            <div class="ranks">{ranks}</div>
-            <div class="squares">{''.join(cells)}{arrow}</div>
-            <span></span>
-            <div class="files">{files}</div>
-          </div>
-        </div>
-        <figcaption class="board-cap">Black plays <b>d7–d5</b>, and White's pawn on e5 takes it <b>en passant</b>, landing on d6.</figcaption>
-      </figure>"""
-
-
-FEATURES = [
-    ("live", "Live", "Live boards", "Top games as they happen, moving piece by piece with both clocks ticking. The engine's view and rating changes come next.", "New"),
-    ("events", "Odds", "Tournament odds", "Each player's chance of winning an event, simulated again after every game.", "Planned"),
-    ("rankings", "FIDE", "Rankings", "The FIDE top 100 in standard, rapid and blitz: open, women, juniors, girls and the India list.", "New"),
-    ("players", "Players", "Player pages", "Rating history, peak, opening fingerprint and how each player handles the clock.", "Planned"),
-    ("prodigies", "Juniors", "Prodigy tracker", "Today's juniors against the greats, rating by rating at the same age.", "Planned"),
-    ("compare", "H2H", "Head to head", "Two players side by side: ratings, peaks and their record against each other.", "Planned"),
-    ("match", "You", "Play like a GM", "Type a Lichess username to see which top player your openings are closest to.", "Planned"),
-    ("upsets", "Upsets", "Upset tracker", "The biggest wins by the lower-rated player, by month and by event.", "Planned"),
-    ("spirit", "Spirit", "Fighting spirit", "Who fights on in classical chess, and who takes the quick draw.", "Planned"),
-]
-
 
 def top_ten(data):
     if not data:
@@ -328,40 +289,13 @@ def top_ten(data):
 
 
 def home(data=None):
-    desc = ("Live top chess games with the engine's view and both clocks, FIDE rankings, tournament odds "
-            "updated after every game, player pages and a prodigy tracker.")
-    cards = []
-    for slug, kind, name, text, status in FEATURES:
-        pill = "pill pill-next" if status in ("Next", "New") else "pill"
-        cards.append(f"""      <a class="fcard" href="/{slug}">
-        <div class="fcard-top"><span class="fcard-kind">{kind.upper()}</span><span class="{pill}">{status}</span></div>
-        <span class="fcard-name">{name}</span>
-        <p class="fcard-text">{text}</p>
-      </a>""")
+    desc = ("Live top chess on a moving board: the World Championship and the big events move by move, "
+            "with clocks, rating changes and the FIDE rankings.")
     body = f"""
 <main id="main" tabindex="-1">
-  <section class="wrap hero">
-    <div class="hero-copy">
-      <p class="label">Top-level chess, followed move by move</p>
-      <h1 class="hero-title">Every game, every clock, every rating point.</h1>
-      <p class="lede">Live boards from the big events, FIDE rankings, each player's chance of winning a tournament after every round, and the numbers behind how the best players actually play.</p>
-      <div class="cta">
-        <a class="btn btn-solid" href="/rankings">See the rankings</a>
-        <a class="btn btn-quiet" href="/live">Live boards</a>
-      </div>
-    </div>
-    {board()}
-  </section>
-
-{live_block(4, True)}
+{stage()}
+{live_block(6, "Also live", True)}
 {top_ten(data)}
-  <section class="wrap block" aria-labelledby="whats-here">
-    <div class="block-head"><h2 id="whats-here">What's here</h2></div>
-    <p class="label intro">The site is being built one part at a time. Rankings are up, the rest follows.</p>
-    <div class="features">
-{chr(10).join(cards)}
-    </div>
-  </section>
 </main>
 """
     return head(f"{NAME} · Live chess, FIDE rankings and tournament odds", desc, "/") + header(None) + body + footer("live.js")
@@ -369,7 +303,7 @@ def home(data=None):
 
 def page(slug):
     p = PAGES[slug]
-    plan = "\n".join(f"          <li>{esc(x)}</li>" for x in p["plan"])
+    plan = "\n".join(f"        <li>{esc(x)}</li>" for x in p["plan"])
     body = f"""
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
@@ -377,18 +311,11 @@ def page(slug):
     <p class="lede">{esc(p['lede'])}</p>
   </section>
   <section class="wrap block">
-    <div class="soon">
-      <div class="panel">
-        <h2 class="panel-title">What this page will show</h2>
-        <ul class="plan">
+    <div class="panel soon">
+      <span class="pill">In the works</span>
+      <ul class="plan">
 {plan}
-        </ul>
-      </div>
-      <div class="panel">
-        <h2 class="panel-title">Where it's at</h2>
-        <p class="panel-note">This page is still being built. It fills in as its data comes online, so it's worth checking back.</p>
-        <div class="cta back-row"><a class="btn btn-quiet" href="/">Back to the homepage</a></div>
-      </div>
+      </ul>
     </div>
   </section>
 </main>
@@ -402,9 +329,9 @@ def live_page():
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
-    <p class="lede">Every top game being played right now, straight from the board. Clocks tick down for the player to move, and each move slides in as it's made.</p>
+    <p class="lede">Every top game being played right now. Clocks tick down for the player to move, each move slides in as it's made, and finished games show what they did to each player's rating.</p>
   </section>
-{live_block(12, False)}
+{live_block(12, "Live now", False)}
 </main>
 """
     return head(f"{p['title']} · {NAME}", p["desc"], "/live") + header("live") + body + footer("live.js")
