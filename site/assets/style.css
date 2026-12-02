@@ -246,7 +246,7 @@ a.dlink:hover { color: var(--pink); }
 .sp-clock { min-width: 84px; padding: 5px 10px; text-align: center; font-size: 16px; font-weight: 600; border-radius: 5px; background: var(--panel); border: 1px solid var(--line-2); color: var(--soft); transition: background .3s, color .3s, border-color .3s; }
 .sp-clock:empty { visibility: hidden; }
 .vw-player.turn .sp-clock { color: #fff; background: var(--blood); border-color: var(--blood); }
-.vw-controls { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.vw-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .vw-btn { flex: 1; display: grid; place-items: center; height: 44px; padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
 .vw-btn svg { width: 20px; height: 20px; fill: currentColor; }
 .vw-btn:hover:not(:disabled) { border-color: var(--pink); color: var(--pink); }
@@ -267,6 +267,34 @@ a.dlink:hover { color: var(--pink); }
 .vw-mv:hover { color: var(--text); background: var(--panel-2); }
 .vw-mv.now { color: #fff; background: var(--blood); }
 .vw-result { padding: 8px; text-align: center; font-weight: 700; color: var(--text); }
+
+/* the engine: eval bar, best-move arrow, verdicts */
+.vw-boardrow { display: flex; gap: 10px; align-items: stretch; }
+.vw-boardrow .vw-board { flex: 1; min-width: 0; }
+.vw-evalbar { position: relative; flex: 0 0 22px; border-radius: 4px; overflow: hidden; background: #141010; box-shadow: 0 0 0 1px var(--line-2); }
+.vw-evalbar .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: #EDE6DA; transition: height .6s cubic-bezier(.2, .8, .2, 1); }
+.vw-evalbar .num { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 9px; font-weight: 700; color: #141010; writing-mode: initial; }
+.vw-evalbar.black-ahead .num { top: 4px; bottom: auto; color: #EDE6DA; }
+.no-engine .vw-evalbar { display: none; }
+.bd-arrow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+.bd-arrow line { stroke: rgba(200, 169, 126, .85); stroke-width: .16; stroke-linecap: round; }
+.bd-arrow polygon { fill: rgba(200, 169, 126, .85); }
+:root[data-theme="agency"] .bd-arrow line { stroke: rgba(46, 90, 140, .8); }
+:root[data-theme="agency"] .bd-arrow polygon { fill: rgba(46, 90, 140, .8); }
+.vw-engine { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 15px; color: var(--soft); }
+.vw-engine:empty { display: none; }
+.vw-engine .mono { font-weight: 700; color: var(--text); margin-right: 2px; }
+.vw-engine b { color: var(--text); }
+.vw-engine .dim { color: var(--dim); }
+.q { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 4px; font: 700 12px var(--body); letter-spacing: .02em; vertical-align: middle; }
+.q-best { color: #fff; background: #3F8F5F; }
+.q-good { color: var(--soft); background: var(--panel-2); }
+.q-inaccuracy { color: #1C1716; background: #E0B35A; }
+.q-mistake { color: #fff; background: #D9792B; }
+.q-blunder { color: #fff; background: var(--blood); }
+.vw-engine-btn { flex: 1.6; height: 44px; font: 600 13px var(--body); color: var(--soft); background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; cursor: pointer; }
+.vw-engine-btn.on { color: var(--text); border-color: var(--cyan); }
+.vw-engine-btn:hover { border-color: var(--pink); }
 
 .game-others { margin-top: 40px; }
 .game-others-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -337,6 +365,9 @@ footer { border-top: 1px solid var(--line); }
   .stage-open { width: 100%; }
   .sp-clock { min-width: 70px; font-size: 14px; }
   .vw-says { font-size: 16px; }
+  .vw-engine-btn, .vw-live { flex-basis: 100%; }
+  .vw-evalbar { flex-basis: 14px; }
+  .vw-evalbar .num { display: none; }
   .rank-bar .seg { width: 100%; }
   .rank-bar .seg-btn { flex: 1; }
   td, th { padding-left: 12px; padding-right: 12px; }

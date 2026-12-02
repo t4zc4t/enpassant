@@ -99,6 +99,32 @@ export class Board {
     return out;
   }
 
+  // the engine's suggestion, drawn as an arrow across the squares
+  arrow(from, to) {
+    if (this.arrowEl) this.arrowEl.remove();
+    this.arrowEl = null;
+    if (!from || !to) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'bd-arrow');
+    svg.setAttribute('viewBox', '0 0 8 8');
+    svg.setAttribute('aria-hidden', 'true');
+    const [fx, fy] = Board.xy(from), [tx, ty] = Board.xy(to);
+    const x1 = fx + .5, y1 = fy + .5, x2 = tx + .5, y2 = ty + .5;
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    const head = 0.42, wide = 0.26;
+    const bx = x2 - ux * head, by = y2 - uy * head;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+    line.setAttribute('x2', bx); line.setAttribute('y2', by);
+    const tip = document.createElementNS(ns, 'polygon');
+    tip.setAttribute('points', `${x2},${y2} ${bx - uy * wide},${by + ux * wide} ${bx + uy * wide},${by - ux * wide}`);
+    svg.append(line, tip);
+    this.root.append(svg);
+    this.arrowEl = svg;
+  }
+
   piece(code, sq) {
     const img = el('img', 'pc');
     img.src = `/assets/pieces/${code}.svg`;
