@@ -67,7 +67,7 @@ async function others() {
   if (h.BroadcastURL) head.event.href = h.BroadcastURL;
   status(h, live);
 
-  const viewer = new Viewer(page.querySelector('.game-viewer'), { speed: 1800 });
+  const viewer = new Viewer(page.querySelector('.game-viewer'), { speed: 1800, engine: true });
   viewer.load(game, { at: 'end', live });
   page.classList.add('ready');
   others();
