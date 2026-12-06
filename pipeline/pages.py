@@ -62,7 +62,7 @@ PAGES = {
     "players": {
         "title": "Top chess players: ratings, openings and clock habits",
         "head": "Players",
-        "desc": "A page for every top player: rating history, peak, title, federation, opening repertoire and how they handle the clock.",
+        "desc": "A page for every strong chess player: ratings in all three time controls, current form, recent games and openings.",
         "lede": "A page for every top player, with their rating history, peak, opening repertoire and how they handle the clock.",
         "plan": [
             "Rating history and peak in all three time controls",
@@ -84,7 +84,7 @@ PAGES = {
     "compare": {
         "title": "Compare chess players head to head",
         "head": "Compare",
-        "desc": "Put any two top players side by side: ratings over time, peaks, and their classical record against each other.",
+        "desc": "Put any two top chess players side by side: ratings, form, and their games against each other.",
         "lede": "Put any two top players side by side: ratings over time, peaks, and their classical record against each other.",
         "plan": [
             "Both rating lines on one chart",
@@ -281,7 +281,7 @@ FOOTER_TOP = """
 def footer(*scripts):
     # live.js is a module so it can import the chess rules
     module = ' type="module"'
-    tags = "".join(f'<script{module if s in ("live.js", "game.js") else ""} src="/assets/{s}"></script>\n' for s in scripts)
+    tags = "".join(f'<script{"" if s == "rankings.js" else module} src="/assets/{s}"></script>\n' for s in scripts)
     return FOOTER_TOP + tags + "</body>\n</html>\n"
 
 
@@ -391,6 +391,35 @@ def rankings(data):
     return head(f"{p['title']} · {NAME}", p["desc"], "/rankings") + header("rankings") + body + footer("rankings.js")
 
 
+# pages filled in by their own script; the lede is the short line under the title
+DATA_PAGES = {
+    "events": ("events.js", "The top events on right now. Open one for the table and each player's chance of winning."),
+    "players": ("players.js", "Ratings, form, games and openings for every strong player."),
+    "compare": ("compare.js", "Two players side by side, and their games against each other."),
+    "upsets": ("upsets.js", "The biggest wins by the lower-rated player in the events we follow."),
+    "spirit": ("spirit.js", "Who fights on in classical chess and who settles for short draws."),
+}
+
+
+def data_page(slug):
+    p = PAGES[slug]
+    script, lede = DATA_PAGES[slug]
+    body = f"""
+<main id="main" tabindex="-1">
+  <section class="wrap page-head">
+    <h1 class="page-title">{esc(p['head'])}</h1>
+    <p class="lede">{esc(lede)}</p>
+  </section>
+  <section class="wrap block data-page" id="{slug}">
+    <div class="data-bar"></div>
+    <p class="label data-note">Loading…</p>
+    <div class="data-out"></div>
+  </section>
+</main>
+"""
+    return head(f"{p['title']} · {NAME}", p["desc"], f"/{slug}") + header(slug) + body + footer(script)
+
+
 def not_found():
     body = """
 <main id="main" tabindex="-1">
@@ -411,6 +440,7 @@ def write():
     files["rankings.html"] = rankings(data)
     files["live.html"] = live_page()
     files["game.html"] = game_page()
+    files.update({f"{slug}.html": data_page(slug) for slug in DATA_PAGES})
     for name, text in files.items():
         (SITE / name).write_text(text, encoding="utf-8", newline="\n")
     return sorted(files)

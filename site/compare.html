@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compare chess players head to head · EnPassant</title>
-<meta name="description" content="Put any two top players side by side: ratings over time, peaks, and their classical record against each other.">
+<meta name="description" content="Put any two top chess players side by side: ratings, form, and their games against each other.">
 <meta name="theme-color" content="#0B0909">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,9 +16,9 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EnPassant">
 <meta property="og:title" content="Compare chess players head to head · EnPassant">
-<meta property="og:description" content="Put any two top players side by side: ratings over time, peaks, and their classical record against each other.">
+<meta property="og:description" content="Put any two top chess players side by side: ratings, form, and their games against each other.">
 <meta property="og:url" content="https://en-passant.pages.dev/compare">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "EnPassant", "url": "https://en-passant.pages.dev/", "description": "Put any two top players side by side: ratings over time, peaks, and their classical record against each other."}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "EnPassant", "url": "https://en-passant.pages.dev/", "description": "Put any two top chess players side by side: ratings, form, and their games against each other."}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -48,17 +48,12 @@
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">Compare</h1>
-    <p class="lede">Put any two top players side by side: ratings over time, peaks, and their classical record against each other.</p>
+    <p class="lede">Two players side by side, and their games against each other.</p>
   </section>
-  <section class="wrap block">
-    <div class="panel soon">
-      <span class="pill">In the works</span>
-      <ul class="plan">
-        <li>Both rating lines on one chart</li>
-        <li>Their results against each other in the games we have</li>
-        <li>Openings they meet each other with</li>
-      </ul>
-    </div>
+  <section class="wrap block data-page" id="compare">
+    <div class="data-bar"></div>
+    <p class="label data-note">Loading…</p>
+    <div class="data-out"></div>
   </section>
 </main>
 
@@ -68,5 +63,6 @@
     <span>Data from FIDE and Lichess</span>
   </div>
 </footer>
+<script type="module" src="/assets/compare.js"></script>
 </body>
 </html>

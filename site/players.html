@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Top chess players: ratings, openings and clock habits · EnPassant</title>
-<meta name="description" content="A page for every top player: rating history, peak, title, federation, opening repertoire and how they handle the clock.">
+<meta name="description" content="A page for every strong chess player: ratings in all three time controls, current form, recent games and openings.">
 <meta name="theme-color" content="#0B0909">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,9 +16,9 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EnPassant">
 <meta property="og:title" content="Top chess players: ratings, openings and clock habits · EnPassant">
-<meta property="og:description" content="A page for every top player: rating history, peak, title, federation, opening repertoire and how they handle the clock.">
+<meta property="og:description" content="A page for every strong chess player: ratings in all three time controls, current form, recent games and openings.">
 <meta property="og:url" content="https://en-passant.pages.dev/players">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "EnPassant", "url": "https://en-passant.pages.dev/", "description": "A page for every top player: rating history, peak, title, federation, opening repertoire and how they handle the clock."}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "EnPassant", "url": "https://en-passant.pages.dev/", "description": "A page for every strong chess player: ratings in all three time controls, current form, recent games and openings."}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -48,17 +48,12 @@
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">Players</h1>
-    <p class="lede">A page for every top player, with their rating history, peak, opening repertoire and how they handle the clock.</p>
+    <p class="lede">Ratings, form, games and openings for every strong player.</p>
   </section>
-  <section class="wrap block">
-    <div class="panel soon">
-      <span class="pill">In the works</span>
-      <ul class="plan">
-        <li>Rating history and peak in all three time controls</li>
-        <li>Opening fingerprint: what they play as White and as Black, and when they try something new</li>
-        <li>Clock pressure: how much time they use and how they play with little left</li>
-      </ul>
-    </div>
+  <section class="wrap block data-page" id="players">
+    <div class="data-bar"></div>
+    <p class="label data-note">Loading…</p>
+    <div class="data-out"></div>
   </section>
 </main>
 
@@ -68,5 +63,6 @@
     <span>Data from FIDE and Lichess</span>
   </div>
 </footer>
+<script type="module" src="/assets/players.js"></script>
 </body>
 </html>

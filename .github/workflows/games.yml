@@ -1,0 +1,38 @@
+name: Games
+
+# saves finished games from the broadcasts we follow, a few times a day
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Read the finished rounds
+        run: python pipeline/games.py
+      - name: Check the pages
+        run: python -m unittest discover -s tests
+      - name: Commit if anything changed
+        run: |
+          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard site)" ]; then
+            echo "nothing new"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site
+          git commit -m "Games update"
+          git pull --rebase
+          git push
