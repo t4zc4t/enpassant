@@ -1,6 +1,7 @@
 // homepage and live page: the featured game up top, the other live games as cards
 import { API, Board, START, el, nice, short, human, eventName, get, gameLink, fmtClock, untilText, ratingChange } from '/assets/board.js';
 import { Viewer, readGame } from '/assets/viewer.js';
+import { streamFor, watchPanel } from '/assets/broadcast.js';
 
 const B = API + '/broadcast';
 const firstGame = pgn => pgn.split(/\n\n(?=\[Event )/)[0];
@@ -30,6 +31,7 @@ async function startStage(top) {
   ev.textContent = eventName(big);
   ev.href = big.round.url;
   S.viewer = new Viewer(stage.querySelector('.stage-viewer'), { speed: 2800 });
+  streamFor(big.tour.name).then(s => watchPanel(stage.querySelector('.stage-watch'), s, !!big.round.ongoing));
 
   if (big.round.ongoing) {
     const pgn = firstGame(await get(`${B}/round/${big.round.id}.pgn`, 'pgn'));

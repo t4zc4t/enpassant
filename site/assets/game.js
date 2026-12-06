@@ -1,6 +1,7 @@
 // one game, full size: step through it, read every move, follow it live
 import { API, el, nice, short, get, gameLink } from '/assets/board.js';
 import { Viewer, readGame } from '/assets/viewer.js';
+import { streamFor, watchPanel } from '/assets/broadcast.js';
 
 const page = document.getElementById('game');
 const params = new URLSearchParams(location.search);
@@ -67,6 +68,7 @@ async function others() {
   if (h.BroadcastURL) head.event.href = h.BroadcastURL;
   status(h, live);
 
+  streamFor(h.BroadcastName || h.Event).then(s => watchPanel(page.querySelector('.game-watch'), s, live));
   const viewer = new Viewer(page.querySelector('.game-viewer'), { speed: 1800, engine: true });
   viewer.load(game, { at: 'end', live });
   page.classList.add('ready');
