@@ -6,6 +6,10 @@ I'm building it one part at a time. The base design is up in the same two looks 
 
 The homepage opens on the big match of the moment, like the World Championship. While a game is on it sits on the latest position and new moves come in as they're played; between games it plays the last game through slowly, with a countdown to the next one. Below it are three other live games, and the live page has all of them. Any board opens on its own game page, where you can go back and forward through the moves (buttons or arrow keys), click any move in the list, and read what each move did in plain words, with the time it took and the material count. On the game page Stockfish runs right in the browser: an eval bar beside the board, an arrow for the best move, and a verdict on every move (best move, good, inaccuracy, mistake or blunder, plus what was stronger). For finished games the verdicts use Lichess's own deeper analysis when the game carries it. The engine can be switched off with one button. Finished games show each player's rating change, worked out with FIDE's formula. All of it comes straight from Lichess broadcasts in the visitor's browser, so there's no server in between.
 
+## Official broadcast video
+
+For events with an official YouTube broadcast (FIDE's own events for now, listed in `site/data/streams.json`), the game page and the homepage get a "Watch the broadcast" button while a game is live. The player comes from YouTube's privacy-enhanced mode (youtube-nocookie.com), and nothing from YouTube loads until someone presses the button, so visitors who don't watch never touch YouTube. No YouTube script or API key is used, just the plain embed of the channel's current live stream, and the site's security policy allows frames from youtube-nocookie.com only. Between games it's only a link to the channel. Nothing is ever restreamed; ads, if any, are YouTube's and depend on the channel.
+
 ## Running it locally
 
 Everything is plain Python 3 with no packages to install.

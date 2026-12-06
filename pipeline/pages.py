@@ -154,6 +154,7 @@ def stage():
       </div>
       <a class="btn btn-quiet stage-open" href="/live">Open full game</a>
     </div>
+    <div class="stage-watch" hidden></div>
     <div class="stage-viewer"></div>
   </section>
 """
@@ -168,6 +169,7 @@ def game_page():
       <h1 class="game-title">Loading the game…</h1>
       <p class="game-status"></p>
     </div>
+    <div class="game-watch" hidden></div>
     <div class="game-viewer"></div>
     <div class="game-others" hidden>
       <h2 class="panel-title">Other games in this round</h2>
