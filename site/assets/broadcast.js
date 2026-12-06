@@ -36,10 +36,20 @@ export function watchPanel(host, stream, live = true) {
   host.replaceChildren(box);
   host.hidden = false;
 
-  start.addEventListener('click', () => {
-    // nothing from YouTube loads before this click
+  start.addEventListener('click', async () => {
+    // nothing from YouTube loads before this click; our own server looks up which video is live
+    start.disabled = true;
+    let video = null;
+    try {
+      video = (await fetch(`/api/stream?channel=${encodeURIComponent(stream.channel)}`).then(r => r.json())).video;
+    } catch { /* falls through to the link */ }
+    if (!video) {
+      start.disabled = false;
+      note.textContent = 'Not live on YouTube right now';
+      return;
+    }
     const frame = el('iframe', 'watch-frame');
-    frame.src = `https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(stream.channel)}&autoplay=1&rel=0`;
+    frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video)}?autoplay=1&rel=0`;
     frame.title = `${stream.name} live broadcast`;
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;
@@ -49,6 +59,7 @@ export function watchPanel(host, stream, live = true) {
     const close = el('button', 'text-link watch-close', 'Close video');
     close.type = 'button';
     close.addEventListener('click', () => watchPanel(host, stream, true));
+    away.href = `https://www.youtube.com/watch?v=${encodeURIComponent(video)}`;
     const bar = el('div', 'watch-bar');
     bar.append(close, away);
     host.replaceChildren(wrap, bar);
