@@ -6,6 +6,24 @@ I'm building it one part at a time. The base design is up in the same two looks 
 
 The homepage opens on the big match of the moment, like the World Championship. While a game is on it sits on the latest position and new moves come in as they're played; between games it plays the last game through slowly, with a countdown to the next one. Below it are three other live games, and the live page has all of them. Any board opens on its own game page, where you can go back and forward through the moves (buttons or arrow keys), click any move in the list, and read what each move did in plain words, with the time it took and the material count. On the game page Stockfish runs right in the browser: an eval bar beside the board, an arrow for the best move, and a verdict on every move (best move, good, inaccuracy, mistake or blunder, plus what was stronger). For finished games the verdicts use Lichess's own deeper analysis when the game carries it. The engine can be switched off with one button. Finished games show each player's rating change, worked out with FIDE's formula. All of it comes straight from Lichess broadcasts in the visitor's browser, so there's no server in between.
 
+## Events
+
+The events page lists the top events on right now (Lichess's own top tiers, plus Indian events). Opening one reads every round straight from Lichess in the browser and builds the table: points, games played, performance rating and rating gained or lost with FIDE's formula (K is 10 at 2400 and up in classical, 20 otherwise).
+
+Each player's win chance comes from playing the rest of the event out 8,000 times. Every game left is decided at random by both ratings: the Elo expectation sets who is more likely to win, and the draw chance starts from a rate that grows with the players' strength (lower in rapid and blitz) and then leans towards the event's own draw rate as games come in. Round robins know exactly who still has to play whom; Swiss events are paired each round by score among players who haven't met; a level match goes to tiebreaks won by the higher-rated player more often. A shared first place splits the share. The arrow next to a chance is how much it moved since the round before. Odds only show when every board of the event is broadcast; for big opens that only show the top boards the table is marked partial, and knockouts and team events just list their rounds.
+
+## Saved games, upsets and fighting spirit
+
+A GitHub Action (`games.yml`) runs every six hours and saves the finished games of the events we follow into `site/data/games/`, one file per month. Only the headers are kept: players, FIDE ids, ratings, result, number of moves and opening. Collecting started on 6 December 2026 with the events running then, from their first round; nothing older was fetched. It asks Lichess one thing at a time with a pause between, and waits a full minute if it's ever told to slow down.
+
+Upsets are wins by the lower-rated player by 100 points or more, sorted by the gap, filterable by time control, month and event. Forfeits don't count.
+
+Fighting spirit uses classical games only, for players with five or more. The score is 70% the share of decisive games and 30% how long their draws go, where a draw of 60 moves or more counts in full (no draws at all counts in full too). "Under 30" is the number of draws shorter than 30 moves.
+
+## Players and compare
+
+`fide.py` also writes `site/data/players.json`: everyone rated 2450 and up in standard, everyone in any top-100 list, and everyone who shows up in the saved games. A player's page has their three ratings with world rank, their score and performance in our games, the openings they played as White and as Black (by opening family) and their games, each opening on the game page. Compare puts two players side by side and lists their games against each other. Rating history needs old lists, so it comes later.
+
 ## Official broadcast video
 
 For events with an official YouTube broadcast (FIDE's own events for now, listed in `site/data/streams.json`), the game page and the homepage get a "Watch the broadcast" button while a game is live. The player comes from YouTube's privacy-enhanced mode (youtube-nocookie.com), and nothing from YouTube loads until someone presses the button, so visitors who don't watch never touch YouTube. No YouTube script or API key is used, just the plain embed of the channel's current live stream, and the site's security policy allows frames from youtube-nocookie.com only. Between games it's only a link to the channel. Nothing is ever restreamed; ads, if any, are YouTube's and depend on the channel.
@@ -15,7 +33,8 @@ For events with an official YouTube broadcast (FIDE's own events for now, listed
 Everything is plain Python 3 with no packages to install.
 
 ```
-python pipeline/fide.py               read FIDE's rating list into site/data/rankings.json
+python pipeline/games.py              save new finished games from the followed broadcasts
+python pipeline/fide.py               read FIDE's rating list into site/data/rankings.json and players.json
 python pipeline/pages.py              write the html pages into site/
 python -m unittest discover -s tests  check the pages and their links
 ```

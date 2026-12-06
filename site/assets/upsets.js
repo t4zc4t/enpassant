@@ -1,0 +1,77 @@
+// biggest wins by the lower-rated player, from the games we've saved
+import { el } from '/assets/board.js';
+import { chips, display, eventShort, firstDay, fmtDate, gameHref, loadGames, monthName, moves, nameCell, playerHref, select, setParam, table, TC, td } from '/assets/data.js';
+
+const page = document.getElementById('upsets');
+const note = page.querySelector('.data-note');
+const bar = page.querySelector('.data-bar');
+const out = page.querySelector('.data-out');
+const MIN_GAP = 100;
+const SHOW = 100;
+
+const q = new URLSearchParams(location.search);
+const state = { tc: q.get('tc') || 'all', month: q.get('month') || 'all', event: q.get('event') || 'all' };
+
+function upsets(games) {
+  const list = [];
+  for (const g of games) {
+    if (!g.we || !g.be || g.res === '1/2-1/2' || g.p < 2) continue;   // no forfeits
+    const whiteWon = g.res === '1-0';
+    const gap = whiteWon ? g.be - g.we : g.we - g.be;
+    if (gap >= MIN_GAP) list.push({ g, gap, whiteWon });
+  }
+  return list.sort((a, b) => b.gap - a.gap);
+}
+
+function render(all, events) {
+  const rows = all.filter(({ g }) =>
+    (state.tc === 'all' || g.ev.tc === state.tc) &&
+    (state.month === 'all' || (g.d || '').startsWith(state.month)) &&
+    (state.event === 'all' || g.t === state.event));
+  if (!rows.length) {
+    out.replaceChildren(el('p', 'label', 'No upsets of 100 points or more in this pick yet'));
+    return;
+  }
+  const trs = rows.slice(0, SHOW).map(({ g, gap, whiteWon }) => {
+    const tr = el('tr');
+    const [wName, wId, wR, wT, lName, lId, lR, lT] = whiteWon
+      ? [g.w, g.wi, g.we, g.wt, g.b, g.bi, g.be, g.bt]
+      : [g.b, g.bi, g.be, g.bt, g.w, g.wi, g.we, g.wt];
+    tr.append(td('num mono pts', '+' + gap));
+    const win = nameCell(wT, display(wName), wId ? playerHref(wId) : null);
+    win.append(el('span', 'dim mono up-r', ` ${wR}`));
+    const lose = nameCell(lT, display(lName), lId ? playerHref(lId) : null);
+    lose.append(el('span', 'dim mono up-r', ` ${lR}`));
+    tr.append(win, lose);
+    tr.append(td('dim up-ev', eventShort(g.ev.name)));
+    tr.append(td('num mono dim', moves(g)));
+    tr.append(td('mono dim', fmtDate(g.d)));
+    const c = el('td', 'num');
+    const a = el('a', 'text-link', 'Game');
+    a.href = gameHref(g);
+    c.append(a);
+    tr.append(c);
+    return tr;
+  });
+  out.replaceChildren(table([['Gap', true], ['Winner'], ['Beat'], ['Event'], ['Moves', true], ['Date'], ['', true]], trs, 'rank up-table'));
+  if (rows.length > SHOW) out.append(el('p', 'label fine', `Top ${SHOW} of ${rows.length}`));
+}
+
+function controls(all, games, events) {
+  bar.replaceChildren();
+  const tcs = el('div', 'chips');
+  chips(tcs, [['all', 'All'], ...Object.entries(TC)], state.tc, v => { state.tc = v; setParam('tc', v === 'all' ? null : v); render(all, events); }, 'Time control');
+  const months = [...new Set(games.map(g => (g.d || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+  const mSel = select('Month', [['all', 'Every month'], ...months.map(m => [m, monthName(m)])], state.month, v => { state.month = v; setParam('month', v === 'all' ? null : v); render(all, events); });
+  const evs = Object.entries(events).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  const eSel = select('Event', [['all', 'Every event'], ...evs.map(([id, e]) => [id, e.name.replace(' | ', ' · ')])], state.event, v => { state.event = v; setParam('event', v === 'all' ? null : v); render(all, events); });
+  bar.append(tcs, mSel, eSel);
+}
+
+loadGames().then(({ events, games }) => {
+  const all = upsets(games);
+  controls(all, games, events);
+  render(all, events);
+  note.textContent = `${games.length.toLocaleString('en')} games from the events we follow since ${firstDay(games)} · wins by 100 points or more`;
+}).catch(() => { note.textContent = "Couldn't load the games, try again in a minute"; });
+

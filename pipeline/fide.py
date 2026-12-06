@@ -12,6 +12,9 @@ from xml.etree.ElementTree import iterparse
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data" / "rankings.json"
+PEOPLE = ROOT / "site" / "data" / "players.json"
+GAMES_DIR = ROOT / "site" / "data" / "games"
+STRONG = 2450   # everyone at or above this in standard gets a player page
 URL = "https://ratings.fide.com/download/players_list_xml.zip"
 # FIDE doesn't answer GitHub's servers, so the updater goes through our Worker
 RELAY = os.environ.get("FIDE_RELAY")
@@ -68,10 +71,34 @@ def row(p, control):
     }
 
 
-def build(people, period):
+def game_ids():
+    """FIDE ids of everyone in the games we've saved, so they get a page too"""
+    ids = set()
+    for f in GAMES_DIR.glob("*-*.json"):
+        for g in json.loads(f.read_text(encoding="utf-8"))["games"]:
+            ids.update(i for i in (g.get("wi"), g.get("bi")) if i)
+    return ids
+
+
+def card(p):
+    def rating(k):
+        v = p.get(k, "")
+        return int(v) if v.isdigit() and v != "0" else None
+    born = p.get("birthday") or ""
+    return {"id": int(p["fideid"]), "name": display_name(p["name"]),
+            "title": p.get("title") or p.get("w_title") or "", "fed": p.get("country", ""),
+            "born": int(born) if born.isdigit() else None,
+            "standard": rating("rating"), "rapid": rating("rapid_rating"), "blitz": rating("blitz_rating")}
+
+
+def build(people, period, wanted_ids=frozenset(), cards=None):
     junior_from = period.year - 20       # FIDE juniors: 20 or under during the list's year
     keep = {c: {l: [] for l in LISTS} for c in CONTROLS}
     for p in people:
+        if cards is not None:
+            c = card(p)
+            if c["id"] in wanted_ids or max(c[k] or 0 for k in CONTROLS) >= 2300:
+                cards[c["id"]] = c
         woman = p.get("sex") == "F"
         born = p.get("birthday") or ""
         junior = born.isdigit() and int(born) >= junior_from
@@ -134,9 +161,25 @@ def main(path=None):
     else:
         body, period = fetch()
     previous = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else None
-    data = build(players(body), period)
+    wanted = game_ids()
+    cards = {}
+    data = build(players(body), period, wanted, cards)
     changed = write(data, period, previous)
     print("rankings changed" if changed else "rankings unchanged")
+    print("players changed" if write_players(cards, data, wanted, period) else "players unchanged")
+
+
+def write_players(cards, data, wanted, period):
+    listed = {r["id"] for lists in data.values() for rows in lists.values() for r in rows}
+    keep = [c for i, c in cards.items()
+            if i in listed or i in wanted or (c["standard"] or 0) >= STRONG]
+    keep.sort(key=lambda c: (-(c["standard"] or 0), c["name"]))
+    text = json.dumps({"period": period.strftime("%B %Y"), "players": keep},
+                      ensure_ascii=False, separators=(",", ":"))
+    if PEOPLE.exists() and PEOPLE.read_text(encoding="utf-8") == text:
+        return False
+    PEOPLE.write_text(text, encoding="utf-8")
+    return True
 
 
 if __name__ == "__main__":
