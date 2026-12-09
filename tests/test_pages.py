@@ -9,7 +9,7 @@ import pages  # noqa: E402
 
 class PagesTest(unittest.TestCase):
     def setUp(self):
-        self.files = pages.write()
+        self.files = [n for n in pages.write() if n.endswith(".html")]
 
     def test_every_nav_link_has_a_page(self):
         for slug, _ in pages.NAV + pages.MORE:
@@ -28,6 +28,13 @@ class PagesTest(unittest.TestCase):
         titles = [re.search(r"<title>(.*?)</title>", (pages.SITE / n).read_text(encoding="utf-8")).group(1)
                   for n in self.files]
         self.assertEqual(len(titles), len(set(titles)))
+
+    def test_sitemap_lists_real_pages(self):
+        text = (pages.SITE / "sitemap.xml").read_text(encoding="utf-8")
+        for loc in re.findall(r"<loc>(.*?)</loc>", text):
+            path = loc.removeprefix(pages.BASE).strip("/") or "index"
+            self.assertTrue((pages.SITE / f"{path}.html").exists(), loc)
+            self.assertNotIn("noindex", (pages.SITE / f"{path}.html").read_text(encoding="utf-8"))
 
     def test_no_inline_styles(self):
         # the security policy blocks them

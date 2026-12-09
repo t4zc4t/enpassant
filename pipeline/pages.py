@@ -210,8 +210,9 @@ def rank_rows(rows, short=False):
     return "\n".join(out)
 
 
-def head(title, desc, path):
+def head(title, desc, path, index=True):
     url = BASE + path
+    robots = "" if index else '\n<meta name="robots" content="noindex">'
     ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": NAME,
                      "url": BASE + "/", "description": desc}, ensure_ascii=False)
     return f"""<!doctype html>
@@ -221,7 +222,7 @@ def head(title, desc, path):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
-<meta name="theme-color" content="#0B0909">
+<meta name="theme-color" content="#0B0909">{robots}
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -234,6 +235,7 @@ def head(title, desc, path):
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
+<meta name="twitter:card" content="summary">
 <script type="application/ld+json">{ld}</script>
 </head>
 <body>
@@ -337,7 +339,7 @@ def page(slug):
   </section>
 </main>
 """
-    return head(f"{p['title']} · {NAME}", p["desc"], f"/{slug}") + header(slug) + body + FOOTER
+    return head(f"{p['title']} · {NAME}", p["desc"], f"/{slug}", index=False) + header(slug) + body + FOOTER
 
 
 def live_page():
@@ -430,7 +432,7 @@ def not_found():
   </section>
 </main>
 """
-    return head(f"Not found · {NAME}", "Live chess, FIDE rankings and tournament odds.", "/404") + header(None) + body + FOOTER
+    return head(f"Not found · {NAME}", "Live chess, FIDE rankings and tournament odds.", "/404", index=False) + header(None) + body + FOOTER
 
 
 def write():
@@ -441,9 +443,17 @@ def write():
     files["live.html"] = live_page()
     files["game.html"] = game_page()
     files.update({f"{slug}.html": data_page(slug) for slug in DATA_PAGES})
+    files["sitemap.xml"] = sitemap()
     for name, text in files.items():
         (SITE / name).write_text(text, encoding="utf-8", newline="\n")
     return sorted(files)
+
+
+def sitemap():
+    # only finished pages; the ones still in the works stay out until they're built
+    paths = ["/", "/live", "/rankings"] + [f"/{slug}" for slug in DATA_PAGES]
+    urls = "".join(f"  <url><loc>{BASE}{p}</loc></url>\n" for p in paths)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 
 
 if __name__ == "__main__":

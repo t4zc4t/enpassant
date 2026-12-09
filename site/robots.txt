@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://en-passant.pages.dev/sitemap.xml
