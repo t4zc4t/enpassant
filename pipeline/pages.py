@@ -71,14 +71,14 @@ PAGES = {
         ],
     },
     "prodigies": {
-        "title": "Chess prodigies: ratings compared at the same age",
+        "title": "Chess prodigies: the best young players by age",
         "head": "Prodigies",
-        "desc": "Young players' ratings lined up by age, so any junior today can be set against where the greats were at the same age.",
-        "lede": "Young players' ratings lined up by age, so any junior today can be set against where the greats were at the same age.",
+        "desc": "The strongest chess players aged 20 and under on FIDE's list: the best at every age, the top of each age group, who climbed this month and the youngest titled players.",
+        "lede": "The strongest young players on FIDE's list, age by age.",
         "plan": [
-            "Rating by age for today's top juniors",
-            "Any two players side by side at the same age",
-            "Who is ahead of the pace, and by how much",
+            "Best player at every age",
+            "Top of each age group, U8 to U20",
+            "Youngest GMs and IMs",
         ],
     },
     "compare": {
@@ -397,6 +397,7 @@ def rankings(data):
 DATA_PAGES = {
     "events": ("events.js", "The top events on right now. Open one for the table and each player's chance of winning."),
     "players": ("players.js", "Ratings, form, games and openings for every strong player."),
+    "prodigies": ("prodigies.js", "The strongest young players on FIDE's list, age by age."),
     "compare": ("compare.js", "Two players side by side, and their games against each other."),
     "upsets": ("upsets.js", "The biggest wins by the lower-rated player in the events we follow."),
     "spirit": ("spirit.js", "Who fights on in classical chess and who settles for short draws."),

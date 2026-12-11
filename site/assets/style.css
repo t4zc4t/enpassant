@@ -509,3 +509,15 @@ td.cmp-best { color: var(--pink); }
 .ev-more { align-self: flex-start; }
 .up-table td, .pl-games td, .ev-table td { white-space: nowrap; }
 .up-table td.up-ev, .pl-games td.up-ev { max-width: 220px; }
+
+/* prodigies */
+.pd-ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.pd-age { box-shadow: inset 3px 0 0 var(--blood); }
+.pd-age-n { font-size: 12px; font-weight: 700; color: var(--cyan); letter-spacing: .04em; text-transform: uppercase; }
+.pd-age .pl-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-up { color: #5FB37C; font-size: 13px; }
+.pd-down { color: var(--pink); font-size: 13px; }
+:root[data-theme="agency"] .pd-up { color: #2E7D4F; }
+.pd-table td { white-space: nowrap; }
+.pd-titles { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.pd-titles .pl-op-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
