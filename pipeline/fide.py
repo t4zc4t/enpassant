@@ -7,12 +7,14 @@ import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from heapq import heappush, heapreplace
 from pathlib import Path
 from xml.etree.ElementTree import iterparse
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data" / "rankings.json"
 PEOPLE = ROOT / "site" / "data" / "players.json"
+YOUNG = ROOT / "site" / "data" / "prodigies.json"
 GAMES_DIR = ROOT / "site" / "data" / "games"
 STRONG = 2450   # everyone at or above this in standard gets a player page
 URL = "https://ratings.fide.com/download/players_list_xml.zip"
@@ -24,6 +26,13 @@ TOP = 100
 CONTROLS = {"standard": "rating", "rapid": "rapid_rating", "blitz": "blitz_rating"}
 GAMES = {"standard": "games", "rapid": "rapid_games", "blitz": "blitz_games"}
 LISTS = ["open", "women", "juniors", "girls", "india"]
+
+# prodigies: under-X goes by birth year, the same way FIDE's youth events do
+GROUPS = [8, 10, 12, 14, 16, 18, 20]
+PER_GROUP = 25
+PER_AGE = 3
+TITLES = ["GM", "IM", "WGM", "WIM"]
+YOUNGEST = 10
 
 
 def fetch():
@@ -91,7 +100,60 @@ def card(p):
             "standard": rating("rating"), "rapid": rating("rapid_rating"), "blitz": rating("blitz_rating")}
 
 
-def build(people, period, wanted_ids=frozenset(), cards=None):
+class Young:
+    """keeps only the best of each age group, so we never hold the whole list"""
+
+    def __init__(self, year):
+        self.year = year
+        self.heaps = {}
+        self.cards = {}
+
+    def keep(self, key, size, item, c):
+        heap = self.heaps.setdefault(key, [])
+        if len(heap) < size:
+            heappush(heap, item)
+        elif item > heap[0]:
+            heapreplace(heap, item)
+        else:
+            return
+        self.cards[c["id"]] = c
+
+    def add(self, p):
+        born = p.get("birthday") or ""
+        if not born.isdigit():
+            return
+        age = self.year - int(born)
+        if age > GROUPS[-1] or age < 4:      # a few birth years in the list are clearly wrong
+            return
+        c = card(p)
+        c["girl"] = p.get("sex") == "F"
+        if p.get("w_title"):
+            c["wtitle"] = p["w_title"]
+        lists = ["open"] + (["girls"] if c["girl"] else []) + (["india"] if c["fed"] == "IND" else [])
+        for control in CONTROLS:
+            rating = c[control]
+            if not rating:
+                continue
+            for name in lists:
+                self.keep(("age", control, name, age), PER_AGE, (rating, -c["id"], c["id"]), c)
+                for g in GROUPS:
+                    if age <= g:
+                        self.keep(("under", control, name, g), PER_GROUP, (rating, -c["id"], c["id"]), c)
+        titles = {p.get("title") or "", p.get("w_title") or ""}
+        for t in TITLES:
+            if t in titles:
+                for name in ("open", "india"):
+                    if name == "open" or c["fed"] == "IND":
+                        self.keep(("title", t, name), YOUNGEST, (c["born"], c["standard"] or 0, -c["id"], c["id"]), c)
+
+    def players(self):
+        ids = {item[-1] for heap in self.heaps.values() for item in heap}
+        rows = [self.cards[i] for i in ids]
+        rows.sort(key=lambda c: (-(c["standard"] or 0), c["name"]))
+        return rows
+
+
+def build(people, period, wanted_ids=frozenset(), cards=None, young=None):
     junior_from = period.year - 20       # FIDE juniors: 20 or under during the list's year
     keep = {c: {l: [] for l in LISTS} for c in CONTROLS}
     for p in people:
@@ -99,6 +161,8 @@ def build(people, period, wanted_ids=frozenset(), cards=None):
             c = card(p)
             if c["id"] in wanted_ids or max(c[k] or 0 for k in CONTROLS) >= 2300:
                 cards[c["id"]] = c
+        if young is not None:
+            young.add(p)
         woman = p.get("sex") == "F"
         born = p.get("birthday") or ""
         junior = born.isdigit() and int(born) >= junior_from
@@ -163,10 +227,12 @@ def main(path=None):
     previous = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else None
     wanted = game_ids()
     cards = {}
-    data = build(players(body), period, wanted, cards)
+    young = Young(period.year)
+    data = build(players(body), period, wanted, cards, young)
     changed = write(data, period, previous)
     print("rankings changed" if changed else "rankings unchanged")
     print("players changed" if write_players(cards, data, wanted, period) else "players unchanged")
+    print("prodigies changed" if write_prodigies(young, period) else "prodigies unchanged")
 
 
 def write_players(cards, data, wanted, period):
@@ -179,6 +245,28 @@ def write_players(cards, data, wanted, period):
     if PEOPLE.exists() and PEOPLE.read_text(encoding="utf-8") == text:
         return False
     PEOPLE.write_text(text, encoding="utf-8")
+    return True
+
+
+def write_prodigies(young, period):
+    """the best young players, with last month's ratings so the page can show who climbed"""
+    label = period.strftime("%B %Y")
+    old = json.loads(YOUNG.read_text(encoding="utf-8")) if YOUNG.exists() else {}
+    if old.get("period") and old["period"] != label:
+        before = {str(c["id"]): [c[k] for k in CONTROLS] for c in old["players"]}
+        prev_period = old["period"]
+    else:
+        before = old.get("before", {})
+        prev_period = old.get("previousPeriod")
+    rows = young.players()
+    for c in rows:
+        c["was"] = before.get(str(c["id"]))
+    out = {"period": label, "year": young.year, "previousPeriod": prev_period,
+           "players": rows, "before": before}
+    text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+    if YOUNG.exists() and YOUNG.read_text(encoding="utf-8") == text:
+        return False
+    YOUNG.write_text(text, encoding="utf-8")
     return True
 
 
