@@ -80,6 +80,15 @@ async function others() {
   viewer.load(game, { at: 'end', live });
   page.classList.add('ready');
   others();
+  // the round's live data says how long the player to move has been thinking
+  const thinkTime = async () => {
+    try {
+      const r = await get(`${API}/broadcast/-/-/${roundId}`);
+      const g = r.games.find(x => x.id === gameId);
+      if (g && g.status === '*') viewer.setThink(g.thinkTime);
+    } catch (e) { /* the clock just counts from now */ }
+  };
+  if (live) thinkTime();
 
   if (live) {
     const poll = async () => {
@@ -88,6 +97,7 @@ async function others() {
           const g = readGame(await get(url, 'pgn'));
           viewer.update(g);
           if (g.headers.Result && g.headers.Result !== '*') { status(g.headers, false); viewer.live = false; viewer.paint(); return; }
+          thinkTime();
         } catch (e) { /* next time */ }
       }
       setTimeout(poll, 8000);
