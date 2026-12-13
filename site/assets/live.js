@@ -41,6 +41,14 @@ async function startStage(top) {
     stage.querySelector('.stage-open').href = gameLink(big.round.id, gid);
     stageText([el('span', 'tag live', 'Live'), el('span', '', big.round.name)]);
     S.viewer.load(game, { at: 'end', live: true });
+    const thinkTime = async () => {
+      try {
+        const r = await get(`${B}/-/-/${big.round.id}`);
+        const g = r.games.find(x => x.id === gid);
+        if (g && g.status === '*') S.viewer.setThink(g.thinkTime);
+      } catch (e) { /* the clock just counts from now */ }
+    };
+    thinkTime();
     stage.classList.add('ready');
     const poll = async () => {
       if (!document.hidden) {
@@ -48,9 +56,10 @@ async function startStage(top) {
           const g = readGame(await get(`${API}/study/${big.round.id}/${gid}.pgn?clocks=true`, 'pgn'));
           S.viewer.update(g);
           if (g.headers.Result && g.headers.Result !== '*') {
-            stageText([el('span', 'tag', 'Finished'), el('span', '', `${big.round.name} · ${g.headers.Result.replace('1/2', '½')}`)]);
+            stageText([el('span', 'tag', 'Finished'), el('span', '', `${big.round.name} · `), el('span', 'spoil', g.headers.Result.replace('1/2', '½'))]);
             return;
           }
+          thinkTime();
         } catch (e) { /* try again next time */ }
       }
       setTimeout(poll, 8000);

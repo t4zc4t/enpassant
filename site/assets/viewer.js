@@ -196,6 +196,9 @@ export class Viewer {
       controls.append(this.engineBtn);
     }
     main.append(this.top, boardRow, this.bottom, controls);
+    // a live game's clock runs down between moves, like on a real board
+    this.moveAt = Date.now();
+    setInterval(() => { if (this.game) this.tickClock(); }, 1000);
 
     const side = el('div', 'vw-side');
     const explain = el('div', 'vw-explain');
@@ -249,6 +252,7 @@ export class Viewer {
     this.stop();
     this.game = game;
     this.live = live;
+    this.moveAt = Date.now();
     const h = game.headers;
     const fill = (row, name, title, elo) => {
       row.querySelector('.sp-title').textContent = title || '';
@@ -271,6 +275,7 @@ export class Viewer {
     this.game = game;
     this.drawList();
     const fresh = game.steps.length - had;
+    if (fresh > 0) this.moveAt = Date.now();
     if (fresh <= 0) { this.paint(); return; }
     if (atEnd && !this.timer) {
       // step through what's new at a calm pace
@@ -285,6 +290,25 @@ export class Viewer {
     } else {
       this.paint();
     }
+  }
+
+  // how long the player to move has been thinking, from Lichess, so the clock starts right
+  setThink(seconds) {
+    if (seconds == null || !this.live) return;
+    this.moveAt = Date.now() - seconds * 1000;
+    this.tickClock();
+  }
+
+  tickClock() {
+    const steps = this.game.steps;
+    const over = this.game.headers.Result && this.game.headers.Result !== '*';
+    if (!this.live || over || this.index !== steps.length) return;
+    const side = steps.length % 2;   // 0: white to move
+    let last = null;
+    for (let j = side; j < steps.length; j += 2) if (steps[j].clock != null) last = steps[j].clock;
+    if (last == null) return;
+    const left = Math.max(0, last - (Date.now() - this.moveAt) / 1000);
+    (side ? this.top : this.bottom).querySelector('.sp-clock').textContent = fmtClock(left);
   }
 
   drawList() {
@@ -336,6 +360,7 @@ export class Viewer {
     for (let j = 0; j < i; j++) { if (j % 2 === 0) wc = steps[j].clock; else bc = steps[j].clock; }
     this.bottom.querySelector('.sp-clock').textContent = fmtClock(wc);
     this.top.querySelector('.sp-clock').textContent = fmtClock(bc);
+    this.tickClock();
     const over = this.game.headers.Result && this.game.headers.Result !== '*';
     const white = i % 2 === 0;
     this.bottom.classList.toggle('turn', !over && i === n && white);
