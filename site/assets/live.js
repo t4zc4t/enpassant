@@ -39,7 +39,7 @@ async function startStage(top) {
     const gid = gameIdOf(game.headers);
     stage.querySelector('.stage-title').textContent = `${short(game.headers.White)} vs ${short(game.headers.Black)}`;
     stage.querySelector('.stage-open').href = gameLink(big.round.id, gid);
-    stageText([el('span', 'tag live', 'Live'), el('span', '', `${big.round.name} · moves appear as they're played`)]);
+    stageText([el('span', 'tag live', 'Live'), el('span', '', big.round.name)]);
     S.viewer.load(game, { at: 'end', live: true });
     stage.classList.add('ready');
     const poll = async () => {
@@ -73,7 +73,7 @@ async function startStage(top) {
     const word = h.Result === '1-0' ? `${short(h.White)} won` : h.Result === '0-1' ? `${short(h.Black)} won` : 'drawn';
     stage.querySelector('.stage-title').textContent = `${short(h.White)} vs ${short(h.Black)}`;
     stage.querySelector('.stage-open').href = gameLink(last.id, gameIdOf(h));
-    parts.push(el('span', 'tag', 'Replay'), el('span', '', `${last.name}, ${word}`));
+    parts.push(el('span', 'tag', 'Replay'), el('span', '', `${last.name}, `), el('span', 'spoil', word));
     S.viewer.load(game, { at: 'start' });
     S.viewer.play();
   } else {
@@ -184,10 +184,11 @@ function fillCard(card, g) {
       delta.title = "Rating change, worked out with FIDE's formula";
       delta.className = 'gp-delta mono ' + (ch > 0.05 ? 'up' : ch < -0.05 ? 'down' : '');
       clock.textContent = res;
-      clock.classList.add('res');
+      clock.classList.add('res', 'spoil');
+      delta.classList.add('spoil');
     } else {
       delta.textContent = '';
-      clock.classList.remove('res');
+      clock.classList.remove('res', 'spoil');
       clock.textContent = fmtClock(remaining(g, side));
     }
     row.classList.toggle('turn', live && toMove === side);

@@ -42,6 +42,12 @@ Type a Lichess username and the page reads that player's last 200 rated blitz, r
 
 `pipeline/share.py` draws `site/assets/share.png`, the picture that shows when a link to the site is shared: the world and India number ones, the biggest upset of the month and how many games are saved. The rankings and games workflows redraw it after every update, so it only changes when those numbers do. It uses Pillow, and the moon, pawns and wordmark are a fixed background in `pipeline/share/base.png`.
 
+## Spoiler-free mode and share cards
+
+The "No spoilers" button in the header hides results everywhere until you click them: results and scores blur, finished games open at move one, moves you haven't reached stay out of the list, and the clock chart, standings and upsets wait for a click. The choice is kept in the browser.
+
+"Share" on a game page draws a 1200×630 picture of the position on screen in the browser (players, ratings, the move, and the result only on the final position), to download, copy the link, or send from a phone.
+
 ## Official broadcast video
 
 For events with an official YouTube broadcast (FIDE's own events for now, listed in `site/data/streams.json`), the game page and the homepage get a "Watch the broadcast" button while a game is live. The player comes from YouTube's privacy-enhanced mode (youtube-nocookie.com), and nothing from YouTube loads until someone presses the button, so visitors who don't watch never touch YouTube. No YouTube script or API key is used. YouTube's embed for "a channel's current live stream" no longer plays, so on the click a small Cloudflare Pages Function (`functions/api/stream.js`) reads the channel's live page on the server, picks out the video that's live and the page embeds that video. It only answers for channels in `streams.json`, keeps the answer for a minute, and passes nothing about the visitor on. The site's security policy allows frames from youtube-nocookie.com only. Between games it's only a link to the channel. Nothing is ever restreamed; ads, if any, are YouTube's and depend on the channel.

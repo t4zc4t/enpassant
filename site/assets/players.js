@@ -67,7 +67,7 @@ function landing(people, games) {
     grid.append(...active.map(p => card(p, form(gamesOf(games, p.id)))));
     out.append(head, grid);
   }
-  note.textContent = `${people.list.length.toLocaleString('en')} players: everyone rated 2450 and up, every top-100 list, and everyone in the events we follow`;
+  note.textContent = '';
 }
 
 function profile(p, people, games) {
@@ -89,7 +89,7 @@ function profile(p, people, games) {
   out.append(tiles);
 
   const links = el('div', 'cta pl-links');
-  const cmp = el('a', 'btn', 'Compare with someone');
+  const cmp = el('a', 'btn', 'Compare');
   cmp.href = `/compare?a=${p.id}`;
   const fide = el('a', 'btn btn-quiet', 'FIDE profile');
   fide.href = `https://ratings.fide.com/profile/${p.id}`;
@@ -99,7 +99,7 @@ function profile(p, people, games) {
   out.append(links);
 
   if (!mine.length) {
-    out.append(el('p', 'label pl-empty', 'No games in the events we follow yet'));
+    out.append(el('p', 'label pl-empty', 'No games yet'));
     return;
   }
 
@@ -125,7 +125,7 @@ function profile(p, people, games) {
   const trs = mine.slice(0, 30).map(x => {
     const tr = el('tr');
     tr.append(td('mono dim', fmtDate(x.g.d)));
-    const r = el('td', 'mono ' + resultCls(x.score), resultText(x.score));
+    const r = el('td', 'mono spoil ' + resultCls(x.score), resultText(x.score));
     tr.append(r);
     tr.append(td('dim', x.white ? 'White' : 'Black'));
     const opp = nameCell(x.theirTitle, display(x.them), x.themId ? playerHref(x.themId) : null);
@@ -155,9 +155,9 @@ Promise.all([loadPlayers(), loadGames().catch(() => ({ games: [] }))]).then(([pe
   if (!p) {
     // not in the list, build what we can from their games
     const any = games.find(g => g.wi === id || g.bi === id);
-    if (!any) { note.textContent = "We don't have that player yet"; return; }
+    if (!any) { note.textContent = 'Player not found'; return; }
     const white = any.wi === id;
     p = { id, name: display(white ? any.w : any.b), title: white ? any.wt : any.bt, standard: white ? any.we : any.be };
   }
   profile(p, people, games);
-}).catch(() => { note.textContent = "Couldn't load the players, try again in a minute"; });
+}).catch(() => { note.textContent = "Couldn't load, try again soon"; });

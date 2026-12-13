@@ -56,7 +56,7 @@
       return tr;
     }));
     note.textContent = CONTROL_NAMES[state.control] + ' · ' + LIST_NAMES[state.list] +
-      ' · FIDE rating list, ' + data.period + ' · active players only';
+      ' · FIDE list, ' + data.period;
     document.querySelectorAll('[data-tc]').forEach(b => {
       const on = b.dataset.tc === state.control;
       b.classList.toggle('on', on);

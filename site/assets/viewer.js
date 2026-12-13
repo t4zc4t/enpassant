@@ -259,6 +259,8 @@ export class Viewer {
     fill(this.top, h.Black, h.BlackTitle, h.BlackElo);
     this.drawList();
     this.index = -1;
+    // spoiler-free: a finished game starts from move one instead of showing the end
+    if (!live && at === 'end' && document.documentElement.dataset.spoilers === 'hide') at = 'start';
     this.go(at === 'start' ? 0 : game.steps.length, false);
   }
 
@@ -341,7 +343,7 @@ export class Viewer {
 
     if (!i) {
       this.moveName.textContent = 'Start';
-      this.says.textContent = n ? 'The starting position. Step through with the arrows below, or your keyboard\'s ← and → keys.' : 'The game hasn\'t started yet. The first move shows up here as soon as it\'s played.';
+      this.says.textContent = n ? '' : 'Not started yet';
       this.meta.textContent = '';
     } else {
       const s = steps[i - 1];
@@ -357,6 +359,8 @@ export class Viewer {
     }
 
     this.list.querySelectorAll('.now').forEach(b => b.classList.remove('now'));
+    // moves not reached yet stay hidden in spoiler-free mode
+    this.list.querySelectorAll('[data-i]').forEach(b => b.classList.toggle('ahead', Number(b.dataset.i) > i));
     const cur = this.list.querySelector(`[data-i="${i}"]`);
     if (cur) {
       cur.classList.add('now');
@@ -392,10 +396,10 @@ export class Viewer {
     if (last && last.san.includes('#')) {
       this.showBar({ mate: 0 }, last.color);
       this.board.arrow();
-      this.engineLine.textContent = 'Checkmate, nothing left to calculate.';
+      this.engineLine.textContent = 'Checkmate';
       return;
     }
-    this.engineLine.textContent = 'Engine is thinking…';
+    this.engineLine.textContent = 'Thinking…';
     const live = r => {
       if (token !== this.thinking || !r) return;
       this.showBar(r);
@@ -403,7 +407,7 @@ export class Viewer {
     };
     this.engine.analyse(fen, live).then(async r => {
       if (token !== this.thinking) return;
-      if (!r) { this.engineLine.textContent = 'No legal moves here.'; this.board.arrow(); return; }
+      if (!r) { this.engineLine.textContent = 'No legal moves'; this.board.arrow(); return; }
       live(r);
       const bestSan = sanOf(fen, r.best);
       const line = [el('span', 'mono', evalText(r)), ` ${verdict(r)}.`];

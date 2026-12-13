@@ -65,13 +65,13 @@ function render(a, b, people, games) {
   head.append(el('h2', null, 'Head to head'));
   out.append(head);
   if (!h2h.length) {
-    out.append(el('p', 'label', "They haven't met in the events we follow yet"));
+    out.append(el('p', 'label', 'Not met yet'));
   } else {
     const f = form(h2h);
-    out.append(el('p', 'cmp-score mono', `${a.name.split(' ').pop()} ${pts(f.points)} – ${pts(f.games - f.points)} ${b.name.split(' ').pop()}`));
+    out.append(el('p', 'cmp-score mono spoil', `${a.name.split(' ').pop()} ${pts(f.points)} – ${pts(f.games - f.points)} ${b.name.split(' ').pop()}`));
     out.append(table([['Date'], ['White'], ['Result'], ['Black'], ['Opening'], ['Event'], ['Moves', true], ['', true]], h2h.map(x => {
       const tr = el('tr');
-      tr.append(td('mono dim', fmtDate(x.g.d)), td(null, display(x.g.w)), td('mono pts', x.g.res.replace('1/2-1/2', '½-½')), td(null, display(x.g.b)),
+      tr.append(td('mono dim', fmtDate(x.g.d)), td(null, display(x.g.w)), td('mono pts spoil', x.g.res.replace('1/2-1/2', '½-½')), td(null, display(x.g.b)),
         td('dim', x.g.op || '–'), td('dim up-ev', eventShort(x.g.ev.name)), td('num mono dim', moves(x.g)));
       const c = el('td', 'num');
       const l = el('a', 'text-link', 'Game');
@@ -81,7 +81,7 @@ function render(a, b, people, games) {
       return tr;
     }), 'rank'));
   }
-  note.textContent = 'Ratings from the FIDE list · games from the events we follow';
+  note.textContent = '';
 }
 
 let people, games;
@@ -99,4 +99,4 @@ Promise.all([loadPlayers(), loadGames().catch(() => ({ games: [] }))]).then(([p,
   let a = people.byId.get(Number(q.get('a'))) || top[0];
   let b = people.byId.get(Number(q.get('b'))) || (a === top[0] ? top[1] : top[0]);
   render(a, b, people, games);
-}).catch(() => { note.textContent = "Couldn't load the players, try again in a minute"; });
+}).catch(() => { note.textContent = "Couldn't load, try again soon"; });

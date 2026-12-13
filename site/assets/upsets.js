@@ -1,6 +1,6 @@
 // biggest wins by the lower-rated player, from the games we've saved
 import { el } from '/assets/board.js';
-import { chips, display, eventShort, firstDay, fmtDate, gameHref, loadGames, monthName, moves, nameCell, playerHref, select, setParam, table, TC, td } from '/assets/data.js';
+import { chips, display, eventShort, fmtDate, gameHref, loadGames, monthName, moves, nameCell, playerHref, select, setParam, table, TC, td } from '/assets/data.js';
 
 const page = document.getElementById('upsets');
 const note = page.querySelector('.data-note');
@@ -29,7 +29,7 @@ function render(all, events) {
     (state.month === 'all' || (g.d || '').startsWith(state.month)) &&
     (state.event === 'all' || g.t === state.event));
   if (!rows.length) {
-    out.replaceChildren(el('p', 'label', 'No upsets of 100 points or more in this pick yet'));
+    out.replaceChildren(el('p', 'label', 'None yet'));
     return;
   }
   const trs = rows.slice(0, SHOW).map(({ g, gap, whiteWon }) => {
@@ -53,7 +53,9 @@ function render(all, events) {
     tr.append(c);
     return tr;
   });
-  out.replaceChildren(table([['Gap', true], ['Winner'], ['Beat'], ['Event'], ['Moves', true], ['Date'], ['', true]], trs, 'rank up-table'));
+  const box = table([['Gap', true], ['Winner'], ['Beat'], ['Event'], ['Moves', true], ['Date'], ['', true]], trs, 'rank up-table');
+  box.classList.add('spoil');
+  out.replaceChildren(box);
   if (rows.length > SHOW) out.append(el('p', 'label fine', `Top ${SHOW} of ${rows.length}`));
 }
 
@@ -72,6 +74,6 @@ loadGames().then(({ events, games }) => {
   const all = upsets(games);
   controls(all, games, events);
   render(all, events);
-  note.textContent = `${games.length.toLocaleString('en')} games from the events we follow since ${firstDay(games)} · wins by 100 points or more`;
-}).catch(() => { note.textContent = "Couldn't load the games, try again in a minute"; });
+  note.textContent = '';
+}).catch(() => { note.textContent = "Couldn't load, try again soon"; });
 

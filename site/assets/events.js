@@ -46,7 +46,7 @@ async function list() {
     g2.append(...soon.map(b => eventCard(b, true)));
     body.append(g2);
   }
-  note.textContent = active.length ? 'The top events on now, from Lichess broadcasts' : 'No top events on right now';
+  note.textContent = active.length ? '' : 'Nothing on right now';
 }
 
 // ---------- one event ----------
@@ -221,7 +221,7 @@ async function one(id) {
   const next = full.rounds.find(r => !started.includes(r));
   const want = next ? [...started, next] : started;
   const rounds = [];
-  note.textContent = 'Reading the rounds…';
+  note.textContent = 'Loading…';
   for (const r of want) {
     try { rounds.push(await get(`${API}/broadcast/-/-/${r.id}`)); } catch { /* a missing round just drops out */ }
     await sleep(250);
@@ -242,7 +242,7 @@ async function one(id) {
   if (!players.size) {
     note.textContent = 'No games yet';
   } else if (knockout) {
-    note.textContent = 'Knockout and team events have no single table, the rounds are below';
+    note.textContent = '';
   } else {
     const n = players.size;
     // odds only make sense when every board is broadcast
@@ -288,6 +288,7 @@ async function one(id) {
     });
     const SHORT = 40;
     const tbl = table(head, trs.slice(0, SHORT), 'rank ev-table');
+    tbl.classList.add('spoil');
     body.append(tbl);
     if (trs.length > SHORT) {
       const more = el('button', 'btn ev-more', `Show all ${trs.length}`);
@@ -295,9 +296,7 @@ async function one(id) {
       more.addEventListener('click', () => { tbl.querySelector('tbody').append(...trs.slice(SHORT)); more.remove(); });
       body.append(more);
     }
-    note.textContent = nowShare
-      ? `Standings from the broadcast games · win chances from ${RUNS.toLocaleString('en')} played-out finishes${before ? ', arrows show the move since the last round' : ''}`
-      : complete ? 'Standings from the broadcast games' : 'Standings from the broadcast boards only, so this is a partial table';
+    note.textContent = complete ? '' : 'Partial table, top boards only';
   }
 
   // rounds with their games
@@ -312,7 +311,7 @@ async function one(id) {
       const a = el('a', 'ev-game');
       a.href = gameLink(r.round.id, g.id);
       const [w, b] = g.players || [{}, {}];
-      a.append(el('span', 'ev-p', nice(w.name)), el('span', 'ev-res mono', g.status === '*' ? (r.round.ongoing ? 'live' : '–') : g.status),
+      a.append(el('span', 'ev-p', nice(w.name)), el('span', 'ev-res mono' + (g.status === '*' ? '' : ' spoil'), g.status === '*' ? (r.round.ongoing ? 'live' : '–') : g.status),
         el('span', 'ev-p ev-p-b', nice(b.name)));
       return a;
     }));
@@ -331,5 +330,5 @@ async function one(id) {
 
 const id = new URLSearchParams(location.search).get('id');
 (id ? one(id) : list()).catch(() => {
-  note.textContent = "Couldn't reach Lichess right now, try again in a minute";
+  note.textContent = "Couldn't reach Lichess, try again soon";
 });

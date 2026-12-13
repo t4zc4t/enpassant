@@ -397,6 +397,7 @@ footer { border-top: 1px solid var(--line); }
   .nav-more { flex: 0 0 auto; }
   .nav-menu { position: fixed; top: auto; left: 16px; right: 16px; margin-top: 44px; }
   .theme-btn { position: absolute; right: 16px; top: 12px; }
+  .spoil-btn { position: absolute; right: 60px; top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -586,3 +587,19 @@ td.cmp-best { color: var(--pink); }
 .hub-table td { padding-top: 10px; padding-bottom: 10px; }
 @media (max-width: 900px) { .hub-grid { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .hub-two { grid-template-columns: 1fr; } }
+
+/* spoiler-free mode: results blur until clicked, unplayed moves stay hidden */
+.spoil-btn { height: 36px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 700; color: var(--soft); background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); cursor: pointer; white-space: nowrap; }
+.spoil-btn:hover { color: var(--text); border-color: var(--dim); }
+.spoil-btn[aria-pressed="true"] { color: var(--pink); border-color: var(--blood); }
+html[data-spoilers="hide"] .spoil:not(.shown) { filter: blur(7px); cursor: pointer; user-select: none; transition: filter .2s; }
+html[data-spoilers="hide"] .spoil:not(.shown) * { pointer-events: none; }
+html[data-spoilers="hide"] .vw-list .ahead { visibility: hidden; }
+
+/* share a position from the game page */
+.game-share { position: relative; margin: -8px 0 18px; }
+.share-panel { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(520px, 100%); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.share-img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line-2); }
+.share-row { display: flex; flex-wrap: wrap; gap: 10px; }
+html[data-spoilers="hide"] .vw-list .vw-row:not(:has(.vw-mv:not(.ahead))) { display: none; }
+.lede:empty { display: none; }
