@@ -1,6 +1,6 @@
 // which top player's openings and habits are closest to a Lichess player's
 import { el } from '/assets/board.js';
-import { display, firstDay, loadGames, loadPlayers, playerHref, setParam } from '/assets/data.js';
+import { display, loadGames, loadPlayers, playerHref, setParam } from '/assets/data.js';
 
 const page = document.getElementById('match');
 const note = page.querySelector('.data-note');
@@ -144,7 +144,7 @@ function bars(title, prof, c) {
   return box;
 }
 
-function result(user, mine, ranked, since) {
+function result(user, mine, ranked) {
   const [best, ...rest] = ranked;
   out.replaceChildren();
   const hero = el('div', 'mt-hero');
@@ -181,32 +181,31 @@ function result(user, mine, ranked, since) {
     list.append(a);
   }
   out.append(head, list);
-  note.textContent = `${mine.games} of ${user}'s rated games on Lichess against ${ranked.length} grandmasters from the events we follow since ${since} · nothing is stored`;
+  note.textContent = `${mine.games} games · ${ranked.length} GMs`;
 }
 
-let pool = null, since = '';
+let pool = null;
 async function run(user) {
   user = user.trim();
-  if (!NAME_OK.test(user)) { note.textContent = "That doesn't look like a Lichess username"; return; }
+  if (!NAME_OK.test(user)) { note.textContent = 'Not a Lichess username'; return; }
   setParam('user', user);
   out.replaceChildren();
-  note.textContent = 'Reading your games from Lichess…';
+  note.textContent = 'Loading…';
   try {
     if (!pool) {
       const [{ games }, people] = await Promise.all([loadGames(), loadPlayers()]);
       pool = topPlayers(games, people);
-      since = firstDay(games);
     }
-    const games = await lichessGames(user, n => { note.textContent = `Reading your games from Lichess… ${n}`; });
-    if (games.length < 10) { note.textContent = `${user} needs at least 10 rated blitz, rapid or classical games`; return; }
+    const games = await lichessGames(user, n => { note.textContent = `Loading… ${n}`; });
+    if (games.length < 10) { note.textContent = 'Needs 10+ rated games'; return; }
     const mine = profile(games);
     const ranked = pool.map(p => ({ p, score: likeness(mine, p.prof) })).filter(r => r.score != null).sort((a, b) => b.score - a.score);
-    if (!ranked.length) { note.textContent = 'Not enough games to compare yet'; return; }
-    result(user, mine, ranked, since);
+    if (!ranked.length) { note.textContent = 'Not enough games yet'; return; }
+    result(user, mine, ranked);
   } catch (e) {
     note.textContent = e.message === 'missing' ? `No Lichess player called ${user}`
-      : e.message === 'busy' ? 'Lichess asked us to slow down, try again in a minute'
-        : "Couldn't reach Lichess right now, try again in a minute";
+      : e.message === 'busy' ? 'Lichess is busy, try again soon'
+        : "Couldn't reach Lichess, try again soon";
   }
 }
 

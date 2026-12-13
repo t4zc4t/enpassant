@@ -169,6 +169,7 @@ def game_page():
       <h1 class="game-title">Loading the game…</h1>
       <p class="game-status"></p>
     </div>
+    <div class="game-share"></div>
     <div class="game-watch" hidden></div>
     <div class="game-viewer"></div>
     <div class="panel game-clock" hidden></div>
@@ -278,7 +279,7 @@ def header(current):
 FOOTER_TOP = """
 <footer>
   <div class="wrap foot-row">
-    <span>An independent, non-commercial fan project. Not associated with FIDE, Lichess or Chess.com.</span>
+    <span>Fan project · not linked to FIDE, Lichess or Chess.com</span>
     <span>Data from FIDE and Lichess</span>
   </div>
 </footer>
@@ -413,7 +414,9 @@ def hub(data):
     <div class="hub-grid">
       <div class="panel hub-card">
         <div class="hub-head"><h2 class="panel-title">Biggest upsets this month</h2><a class="text-link" href="/upsets">All upsets</a></div>
+        <div class="spoil">
 {hub_upsets(games)}
+        </div>
       </div>
       <div class="panel hub-card">
         <div class="hub-head"><h2 class="panel-title">Rising stars</h2><a class="text-link" href="/prodigies">Prodigies</a></div>
@@ -421,7 +424,6 @@ def hub(data):
       </div>
       <div class="panel hub-card hub-gm">
         <div class="hub-head"><h2 class="panel-title">Which GM do you play like?</h2></div>
-        <p class="hub-note">Your Lichess games against the grandmasters' openings and habits.</p>
         <form class="mt-form" id="gm-form" action="/match">
           <input class="find-input" type="search" name="user" placeholder="Lichess username" aria-label="Lichess username" autocomplete="off" spellcheck="false">
           <button class="btn btn-solid" type="submit">Find out</button>
@@ -472,7 +474,6 @@ def live_page():
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
-    <p class="lede">Every top game being played right now. Click any board to open it full size, step back through the moves and read what each one does.</p>
   </section>
 {live_block(12, None, False)}
 </main>
@@ -494,14 +495,13 @@ def rankings(data):
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
-    <p class="lede">The FIDE top 100 in standard, rapid and blitz, for the open list, women, juniors, girls and India. Only active players are ranked, the same as FIDE's own lists.</p>
   </section>
   <section class="wrap block">
     <div class="rank-bar">
       <div class="seg" role="group" aria-label="Time control">{controls}</div>
       <div class="chips" role="group" aria-label="Which list">{lists}</div>
     </div>
-    <p class="label rank-note" id="rank-note">Standard · Open · FIDE rating list, {esc(data['period'])} · active players only</p>
+    <p class="label rank-note" id="rank-note">Standard · Open · FIDE list, {esc(data['period'])}</p>
     <div class="table-box">
       <table class="rank">
         <thead><tr><th scope="col">#</th><th scope="col" data-col="move" hidden>Move</th><th scope="col">Player</th><th scope="col">Fed</th><th scope="col" class="num">Rating</th><th scope="col" class="num">Games</th><th scope="col" class="num">Born</th></tr></thead>
@@ -517,26 +517,26 @@ def rankings(data):
     return head(f"{p['title']} · {NAME}", p["desc"], "/rankings") + header("rankings") + body + footer("rankings.js")
 
 
-# pages filled in by their own script; the lede is the short line under the title
+# pages filled in by their own script
 DATA_PAGES = {
-    "events": ("events.js", "The top events on right now. Open one for the table and each player's chance of winning."),
-    "players": ("players.js", "Ratings, form, games and openings for every strong player."),
-    "prodigies": ("prodigies.js", "The strongest young players on FIDE's list, age by age."),
-    "compare": ("compare.js", "Two players side by side, and their games against each other."),
-    "upsets": ("upsets.js", "The biggest wins by the lower-rated player in the events we follow."),
-    "spirit": ("spirit.js", "Who fights on in classical chess and who settles for short draws."),
-    "match": ("match.js", "Type a Lichess username and see which grandmaster your openings and habits are closest to."),
+    "events": "events.js",
+    "players": "players.js",
+    "prodigies": "prodigies.js",
+    "compare": "compare.js",
+    "upsets": "upsets.js",
+    "spirit": "spirit.js",
+    "match": "match.js",
 }
 
 
 def data_page(slug):
     p = PAGES[slug]
-    script, lede = DATA_PAGES[slug]
+    script = DATA_PAGES[slug]
     body = f"""
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
-    <p class="lede">{esc(lede)}</p>
+    <p class="lede"></p>
   </section>
   <section class="wrap block data-page" id="{slug}">
     <div class="data-bar"></div>
@@ -553,8 +553,7 @@ def not_found():
 <main id="main" tabindex="-1">
   <section class="wrap page-head lost">
     <h1 class="page-title">Illegal move.</h1>
-    <p class="lede">This page isn't on the board. The homepage has everything the site covers so far.</p>
-    <div class="cta"><a class="btn btn-solid" href="/">Back to the homepage</a></div>
+    <div class="cta"><a class="btn btn-solid" href="/">Home</a></div>
   </section>
 </main>
 """

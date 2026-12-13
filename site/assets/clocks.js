@@ -41,9 +41,9 @@ function summary(sides, names) {
   if (think && think.used >= 60) out.push(`Longest think: ${fmtSpan(think.used)} by ${names[think.c]} on move ${Math.floor(think.ply / 2) + 1}`);
   sides.forEach((side, c) => {
     const low = side.filter(p => p.clock < TROUBLE);
-    if (low.length) out.push(`${names[c]}: ${low.length} ${low.length === 1 ? 'move' : 'moves'} with under 5 minutes, first on move ${Math.floor(low[0].ply / 2) + 1}`);
+    if (low.length) out.push(`${names[c]}: ${low.length} under 5 min, from move ${Math.floor(low[0].ply / 2) + 1}`);
   });
-  if (!out.length) out.push('No one got into time trouble');
+  
   return out;
 }
 

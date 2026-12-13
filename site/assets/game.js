@@ -3,6 +3,7 @@ import { API, el, nice, short, get, gameLink } from '/assets/board.js';
 import { Viewer, readGame } from '/assets/viewer.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
 import { ClockChart } from '/assets/clocks.js';
+import { shareButton } from '/assets/sharecard.js';
 
 const page = document.getElementById('game');
 const params = new URLSearchParams(location.search);
@@ -24,10 +25,10 @@ function fail(text) {
 
 function status(h, live) {
   const bits = [];
-  if (live) bits.push(el('span', 'tag live', 'Live'), el('span', '', 'new moves show up by themselves'));
+  if (live) bits.push(el('span', 'tag live', 'Live'));
   else if (h.Result && h.Result !== '*') {
     const word = h.Result === '1-0' ? `${short(h.White)} won` : h.Result === '0-1' ? `${short(h.Black)} won` : 'Drawn';
-    bits.push(el('span', 'tag', 'Finished'), el('span', '', `${word} · ${h.Result.replace(/1\/2/g, '½')}`));
+    bits.push(el('span', 'tag', 'Finished'), el('span', 'spoil', `${word} · ${h.Result.replace(/1\/2/g, '½')}`));
   }
   if (h.Opening) bits.push(el('span', 'game-opening', '· ' + h.Opening));
   head.status.replaceChildren(...bits);
@@ -43,7 +44,7 @@ async function others() {
       a.href = gameLink(roundId, g.id);
       const [w, b] = g.players || [];
       a.append(el('span', '', `${short(w && w.name)} – ${short(b && b.name)}`));
-      if (g.status && g.status !== '*') a.append(el('b', 'mono', g.status.replace(/1\/2/g, '½')));
+      if (g.status && g.status !== '*') a.append(el('b', 'mono spoil', g.status.replace(/1\/2/g, '½')));
       else a.append(el('i', 'dot'));
       return a;
     });
@@ -68,11 +69,14 @@ async function others() {
   head.event.textContent = [h.BroadcastName || h.Event, h.Round ? `round ${h.Round.split('.')[0]}` : ''].filter(Boolean).join(' · ');
   if (h.BroadcastURL) head.event.href = h.BroadcastURL;
   status(h, live);
+  // the clock chart shows how a finished game ends, so it's hidden in spoiler-free mode
+  if (!live) page.querySelector('.game-clock').classList.add('spoil');
 
   streamFor(h.BroadcastName || h.Event).then(s => watchPanel(page.querySelector('.game-watch'), s, live));
   const viewer = new Viewer(page.querySelector('.game-viewer'), { speed: 1800, engine: true });
   const clocks = new ClockChart(page.querySelector('.game-clock'), i => { viewer.stop(); viewer.go(i); });
   viewer.onPaint = (i, g) => clocks.show(i, g);
+  shareButton(page.querySelector('.game-share'), () => ({ game: viewer.game, index: viewer.index, live: viewer.live, link: location.href }));
   viewer.load(game, { at: 'end', live });
   page.classList.add('ready');
   others();

@@ -41,5 +41,48 @@
     sync();
     const search = document.querySelector('.search-open');
     if (search) search.before(btn); else nav.after(btn);
+    btn.before(spoilerButton());
   });
+
+  // spoiler-free: results stay blurred until clicked, finished games open at move one
+  const SKEY = 'ep-spoilers';
+  let hide = false;
+  try { hide = localStorage.getItem(SKEY) === 'hide'; } catch (e) { /* storage blocked */ }
+  const setSpoilers = on => {
+    if (on) document.documentElement.dataset.spoilers = 'hide';
+    else delete document.documentElement.dataset.spoilers;
+  };
+  setSpoilers(hide);
+
+  function spoilerButton() {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'spoil-btn';
+    b.textContent = 'No spoilers';
+    const sync = () => {
+      const on = document.documentElement.dataset.spoilers === 'hide';
+      b.setAttribute('aria-pressed', on);
+      b.title = on ? 'Results are hidden. Click to show them' : 'Hide results until you click them';
+    };
+    b.addEventListener('click', () => {
+      const on = document.documentElement.dataset.spoilers !== 'hide';
+      setSpoilers(on);
+      try { localStorage.setItem(SKEY, on ? 'hide' : 'show'); } catch (e) { /* storage blocked */ }
+      document.querySelectorAll('.spoil.shown').forEach(x => x.classList.remove('shown'));
+      sync();
+      window.dispatchEvent(new Event('spoilerchange'));
+    });
+    sync();
+    return b;
+  }
+
+  // a click on anything hidden shows just that one thing
+  document.addEventListener('click', e => {
+    if (document.documentElement.dataset.spoilers !== 'hide') return;
+    const s = e.target.closest('.spoil:not(.shown)');
+    if (!s) return;
+    e.preventDefault();
+    e.stopPropagation();
+    s.classList.add('shown');
+  }, true);
 })();

@@ -35,7 +35,7 @@ function button(host, stream, video) {
   const start = el('button', 'btn btn-solid watch-btn');
   start.type = 'button';
   start.append(el('span', 'watch-icon'), `Watch ${stream.name}'s broadcast`);
-  box.append(start, el('span', 'watch-note', 'Plays from YouTube'), away);
+  box.append(start, away);
   host.replaceChildren(box);
   host.hidden = false;
   start.addEventListener('click', () => {

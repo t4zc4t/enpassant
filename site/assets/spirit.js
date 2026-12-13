@@ -1,6 +1,6 @@
 // who plays for a result in classical chess, from the games we've saved
 import { el } from '/assets/board.js';
-import { chips, display, firstDay, loadGames, nameCell, playerHref, setParam, table, td } from '/assets/data.js';
+import { chips, display, loadGames, nameCell, playerHref, setParam, table, td } from '/assets/data.js';
 
 const page = document.getElementById('spirit');
 const note = page.querySelector('.data-note');
@@ -46,7 +46,7 @@ function render(all) {
   const floor = +state.floor;
   const rows = all.filter(p => p.rating >= floor);
   if (!rows.length) {
-    out.replaceChildren(el('p', 'label', `No one with ${MIN_GAMES} or more classical games at this level yet`));
+    out.replaceChildren(el('p', 'label', 'No one here yet'));
     return;
   }
   const trs = rows.map((p, i) => {
@@ -80,5 +80,5 @@ loadGames().then(({ games }) => {
   bar.replaceChildren(pick);
   render(all);
   const classical = games.filter(g => g.ev.tc === 'standard').length;
-  note.textContent = `${classical.toLocaleString('en')} classical games since ${firstDay(games)} · players with ${MIN_GAMES}+ games`;
-}).catch(() => { note.textContent = "Couldn't load the games, try again in a minute"; });
+  note.textContent = `Classical · ${MIN_GAMES}+ games`;
+}).catch(() => { note.textContent = "Couldn't load, try again soon"; });

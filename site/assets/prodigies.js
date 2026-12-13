@@ -166,5 +166,5 @@ Promise.all([
   known = new Set(people ? people.list.map(p => p.id) : []);
   controls();
   render();
-  note.textContent = `FIDE rating list, ${data.period} · active players · age by birth year`;
-}).catch(() => { note.textContent = 'Arrives with the next FIDE list update'; });
+  note.textContent = `FIDE list, ${data.period}`;
+}).catch(() => { note.textContent = 'Coming with the next FIDE list'; });
