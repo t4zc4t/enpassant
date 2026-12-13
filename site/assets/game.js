@@ -2,6 +2,7 @@
 import { API, el, nice, short, get, gameLink } from '/assets/board.js';
 import { Viewer, readGame } from '/assets/viewer.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
+import { ClockChart } from '/assets/clocks.js';
 
 const page = document.getElementById('game');
 const params = new URLSearchParams(location.search);
@@ -70,6 +71,8 @@ async function others() {
 
   streamFor(h.BroadcastName || h.Event).then(s => watchPanel(page.querySelector('.game-watch'), s, live));
   const viewer = new Viewer(page.querySelector('.game-viewer'), { speed: 1800, engine: true });
+  const clocks = new ClockChart(page.querySelector('.game-clock'), i => { viewer.stop(); viewer.go(i); });
+  viewer.onPaint = (i, g) => clocks.show(i, g);
   viewer.load(game, { at: 'end', live });
   page.classList.add('ready');
   others();

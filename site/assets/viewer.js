@@ -328,6 +328,7 @@ export class Viewer {
     const steps = this.game.steps;
     const i = this.index;
     const n = steps.length;
+    if (this.onPaint) this.onPaint(i, this.game);
     // clocks: the last clock each side had
     let wc = null, bc = null;
     for (let j = 0; j < i; j++) { if (j % 2 === 0) wc = steps[j].clock; else bc = steps[j].clock; }

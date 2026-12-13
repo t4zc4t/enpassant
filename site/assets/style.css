@@ -521,3 +521,41 @@ td.cmp-best { color: var(--pink); }
 .pd-table td { white-space: nowrap; }
 .pd-titles { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .pd-titles .pl-op-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* clock chart on the game page */
+.game-clock { margin-top: 24px; }
+.ck-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.ck-key { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--soft); }
+.ck-sw { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-left: 8px; }
+.ck-sw-white { background: var(--text); }
+.ck-sw-black { background: var(--pink); }
+.ck-svg { display: block; width: 100%; height: auto; cursor: pointer; }
+.ck-grid { stroke: var(--line); stroke-width: 1; }
+.ck-danger { fill: var(--blood); opacity: .12; }
+.ck-label { fill: var(--dim); font-size: 11px; font-family: var(--mono, monospace); }
+.ck-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.ck-white { stroke: var(--text); }
+.ck-black { stroke: var(--pink); }
+.ck-now { stroke: var(--sand, #C8A97E); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ck-notes { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--soft); }
+
+/* play like a GM */
+.mt-form { display: flex; flex-wrap: wrap; gap: 10px; width: min(560px, 100%); }
+.mt-form .find-input { flex: 1; min-width: 200px; width: auto; }
+.mt-hero { display: flex; flex-direction: column; gap: 6px; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: inset 3px 0 0 var(--blood); }
+.mt-gm { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 4vw, 44px); line-height: 1.1; }
+.mt-gm:hover { color: var(--pink); }
+.mt-score { font-size: 18px; font-weight: 600; color: var(--pink); }
+.mt-why { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--soft); }
+.mt-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mt-rep .panel-title { margin-bottom: 8px; }
+.mt-row { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 8px 0 10px; border-top: 1px solid var(--line); font-size: 14px; }
+.mt-name { font-weight: 600; }
+.mt-bar { position: absolute; left: 0; right: 0; bottom: 3px; height: 3px; border-radius: 2px; background: var(--line); }
+.mt-bar::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--w, 0); border-radius: 2px; background: var(--blood); }
+.mt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.mt-item { display: flex; align-items: center; gap: 4px; padding: 12px 16px; color: inherit; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; }
+.mt-item:hover { border-color: var(--pink); }
+.mt-item-name { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-item .dim { margin-right: 10px; }
+@media (max-width: 640px) { .mt-cols { grid-template-columns: 1fr; } }

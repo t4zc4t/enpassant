@@ -6,7 +6,6 @@
 <title>Which grandmaster plays like you? · EnPassant</title>
 <meta name="description" content="Type a Lichess username and see which top players your openings and style are closest to.">
 <meta name="theme-color" content="#0B0909">
-<meta name="robots" content="noindex">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +18,11 @@
 <meta property="og:title" content="Which grandmaster plays like you? · EnPassant">
 <meta property="og:description" content="Type a Lichess username and see which top players your openings and style are closest to.">
 <meta property="og:url" content="https://en-passant.pages.dev/match">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://en-passant.pages.dev/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="EnPassant: live chess, rankings and tournament odds, with the latest numbers">
+<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "EnPassant", "url": "https://en-passant.pages.dev/", "description": "Type a Lichess username and see which top players your openings and style are closest to."}</script>
 </head>
 <body>
@@ -50,17 +53,12 @@
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">Play like a GM</h1>
-    <p class="lede">Type a Lichess username and see which top players your openings and style are closest to. It all runs in your browser.</p>
+    <p class="lede">Type a Lichess username and see which grandmaster your openings and habits are closest to.</p>
   </section>
-  <section class="wrap block">
-    <div class="panel soon">
-      <span class="pill">In the works</span>
-      <ul class="plan">
-        <li>Reads your public Lichess games, nothing is stored</li>
-        <li>Matches your openings and habits against the top players</li>
-        <li>Shows where you&#x27;re alike, and where you&#x27;re not</li>
-      </ul>
-    </div>
+  <section class="wrap block data-page" id="match">
+    <div class="data-bar"></div>
+    <p class="label data-note">Loading…</p>
+    <div class="data-out"></div>
   </section>
 </main>
 
@@ -70,5 +68,6 @@
     <span>Data from FIDE and Lichess</span>
   </div>
 </footer>
+<script type="module" src="/assets/match.js"></script>
 </body>
 </html>
