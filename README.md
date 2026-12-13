@@ -30,17 +30,30 @@ The same daily run of `fide.py` writes `site/data/prodigies.json` from FIDE's fu
 
 The page shows the best player at every age, the top 25 of the age group you pick, who gained the most since last month's list, and the youngest titled players. When a new month's list comes in, last month's ratings are kept next to the new ones, so the gains show from the second list on, and only for players who were in the file both months. Names link to the player's page here when we have one, otherwise to their FIDE profile.
 
+## Clock chart
+
+Under the board on the game page is a chart of both clocks across the game, drawn from the `%clk` times in the broadcast. The shaded band is the last five minutes. It notes the longest think (time spent between a player's moves, adding back the increment when the time control says what it is) and how many moves each player made with under five minutes, and when that started. Clicking the chart jumps to that move, and a dashed line follows the move you're on. Games without clock times just don't show it.
+
+## Play like a GM
+
+Type a Lichess username and the page reads that player's last 200 rated blitz, rapid and classical games straight from Lichess in the browser (nothing is sent anywhere else or stored). Every game is put into one of 13 opening families by its ECO code (Sicilian, 1.e4 e5, French, Queen's Gambit, King's Indian and so on), separately for White and Black. The same is done for every grandmaster with 12 or more games in the saved games. The match score is 80% how much the two opening spreads overlap (the shared share of each family, averaged over both colours) and 20% habits: how often their games are decisive, how long they last and how often they end before move 25. The closest grandmaster comes first with the families you both play most, then the next six. The pool grows as more games are saved.
+
+## Share image
+
+`pipeline/share.py` draws `site/assets/share.png`, the picture that shows when a link to the site is shared: the world and India number ones, the biggest upset of the month and how many games are saved. The rankings and games workflows redraw it after every update, so it only changes when those numbers do. It uses Pillow, and the moon, pawns and wordmark are a fixed background in `pipeline/share/base.png`.
+
 ## Official broadcast video
 
 For events with an official YouTube broadcast (FIDE's own events for now, listed in `site/data/streams.json`), the game page and the homepage get a "Watch the broadcast" button while a game is live. The player comes from YouTube's privacy-enhanced mode (youtube-nocookie.com), and nothing from YouTube loads until someone presses the button, so visitors who don't watch never touch YouTube. No YouTube script or API key is used. YouTube's embed for "a channel's current live stream" no longer plays, so on the click a small Cloudflare Pages Function (`functions/api/stream.js`) reads the channel's live page on the server, picks out the video that's live and the page embeds that video. It only answers for channels in `streams.json`, keeps the answer for a minute, and passes nothing about the visitor on. The site's security policy allows frames from youtube-nocookie.com only. Between games it's only a link to the channel. Nothing is ever restreamed; ads, if any, are YouTube's and depend on the channel.
 
 ## Running it locally
 
-Everything is plain Python 3 with no packages to install.
+Everything is plain Python 3 with no packages to install, apart from Pillow for the share image.
 
 ```
 python pipeline/games.py              save new finished games from the followed broadcasts
 python pipeline/fide.py               read FIDE's rating list into site/data/rankings.json and players.json
+python pipeline/share.py              draw the share image with the latest numbers (needs Pillow)
 python pipeline/pages.py              write the html pages into site/
 python -m unittest discover -s tests  check the pages and their links
 ```
@@ -57,4 +70,4 @@ Ratings come from FIDE's rating lists and games from Lichess broadcasts. Nothing
 
 ## Credits
 
-Chess pieces are the Chessnut set by Alexis Luengas (Apache 2.0, licence in `site/assets/pieces`). Move rules come from chess.js by Jeff Hlywa (BSD-2-Clause, licence in `site/assets/vendor`). The engine is Stockfish 19 (lite, single-threaded) as built by stockfish.js, GPL-3.0, licence in `site/assets/engine`; source at github.com/nmrugg/stockfish.js and github.com/official-stockfish/Stockfish.
+Chess pieces are the Chessnut set by Alexis Luengas (Apache 2.0, licence in `site/assets/pieces`). Move rules come from chess.js by Jeff Hlywa (BSD-2-Clause, licence in `site/assets/vendor`). The engine is Stockfish 19 (lite, single-threaded) as built by stockfish.js, GPL-3.0, licence in `site/assets/engine`; source at github.com/nmrugg/stockfish.js and github.com/official-stockfish/Stockfish. The share image uses Shippori Mincho B1, Zen Kaku Gothic New and JetBrains Mono, all under the SIL Open Font License (licences in `pipeline/share/fonts`).

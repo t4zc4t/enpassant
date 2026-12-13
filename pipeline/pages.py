@@ -171,6 +171,7 @@ def game_page():
     </div>
     <div class="game-watch" hidden></div>
     <div class="game-viewer"></div>
+    <div class="panel game-clock" hidden></div>
     <div class="game-others" hidden>
       <h2 class="panel-title">Other games in this round</h2>
       <div class="game-others-list"></div>
@@ -235,7 +236,11 @@ def head(title, desc, path, index=True):
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{BASE}/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{NAME}: live chess, rankings and tournament odds, with the latest numbers">
+<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld}</script>
 </head>
 <body>
@@ -401,6 +406,7 @@ DATA_PAGES = {
     "compare": ("compare.js", "Two players side by side, and their games against each other."),
     "upsets": ("upsets.js", "The biggest wins by the lower-rated player in the events we follow."),
     "spirit": ("spirit.js", "Who fights on in classical chess and who settles for short draws."),
+    "match": ("match.js", "Type a Lichess username and see which grandmaster your openings and habits are closest to."),
 }
 
 

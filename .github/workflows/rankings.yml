@@ -24,6 +24,10 @@ jobs:
         run: python pipeline/fide.py
         env:
           FIDE_RELAY: https://en-passant-fide.nyxaroth-vt.workers.dev/players_list_xml.zip
+      - name: Draw the share image
+        run: |
+          python -m pip install --quiet pillow==13.0.0
+          python pipeline/share.py
       - name: Write the pages
         run: python pipeline/pages.py
       - name: Check the pages
