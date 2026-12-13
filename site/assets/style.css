@@ -559,3 +559,30 @@ td.cmp-best { color: var(--pink); }
 .mt-item-name { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mt-item .dim { margin-right: 10px; }
 @media (max-width: 640px) { .mt-cols { grid-template-columns: 1fr; } }
+
+/* homepage hub: what's on, three cards, rankings */
+.live-now .ln-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.ln-row { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px 16px; color: inherit; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; transition: border-color .2s; }
+.ln-row:hover { border-color: var(--pink); }
+.ln-name { flex: 1; min-width: 0; font-weight: 700; line-height: 1.3; }
+.ln-row:hover .ln-name { color: var(--pink); }
+.ln-round { font-size: 13px; color: var(--dim); white-space: nowrap; }
+.hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.hub-card { display: flex; flex-direction: column; gap: 4px; box-shadow: inset 3px 0 0 var(--blood); }
+.hub-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.hub-head .panel-title { margin: 0; }
+.hub-head .text-link { font-size: 13px; white-space: nowrap; }
+.hub-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; color: inherit; border-top: 1px solid var(--line); }
+.hub-row:hover b { color: var(--pink); }
+.hub-big { min-width: 58px; font-size: 22px; font-weight: 600; color: var(--pink); }
+.hub-what { display: flex; flex-direction: column; min-width: 0; font-size: 14px; color: var(--soft); }
+.hub-what b { color: var(--text); margin-right: 4px; }
+.hub-what small { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-gm { justify-content: flex-start; }
+.hub-note { margin: 0 0 12px; font-size: 14px; color: var(--soft); }
+.hub-gm .mt-form { width: 100%; }
+.hub-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.hub-sub { margin: 0 0 8px; font-size: 15px; color: var(--sand, #C8A97E); }
+.hub-table td { padding-top: 10px; padding-bottom: 10px; }
+@media (max-width: 900px) { .hub-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .hub-two { grid-template-columns: 1fr; } }
