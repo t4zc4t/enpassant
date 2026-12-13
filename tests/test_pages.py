@@ -19,7 +19,7 @@ class PagesTest(unittest.TestCase):
         for name in self.files:
             text = (pages.SITE / name).read_text(encoding="utf-8")
             for href in re.findall(r'href="(/[^"]*)"', text):
-                path = href.strip("/")
+                path = href.split("?")[0].strip("/")
                 if not path or path.startswith("assets/"):
                     continue
                 self.assertTrue((pages.SITE / f"{path}.html").exists(), f"{name} links to {href}")

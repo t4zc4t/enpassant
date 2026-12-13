@@ -30,7 +30,7 @@ async function startStage(top) {
   const ev = stage.querySelector('.stage-event');
   ev.textContent = eventName(big);
   ev.href = big.round.url;
-  S.viewer = new Viewer(stage.querySelector('.stage-viewer'), { speed: 2800 });
+  S.viewer = new Viewer(stage.querySelector('.stage-viewer'), { speed: 2800, engine: true });
   streamFor(big.tour.name).then(s => watchPanel(stage.querySelector('.stage-watch'), s, !!big.round.ongoing));
 
   if (big.round.ongoing) {
@@ -95,6 +95,38 @@ setInterval(() => {
   const c = stage && stage.querySelector('.stage-status .count');
   if (c && S.nextAt) c.textContent = untilText(S.nextAt);
 }, 1000);
+
+/* ---------------- homepage: what else is on, and the GM form ---------------- */
+
+const onNow = document.getElementById('live-now');
+
+function fillOnNow(top) {
+  if (!onNow) return;
+  const skip = S.info && S.info.tour.id;
+  const live = (top.active || []).filter(b => b.round && b.round.ongoing && human(b) && (b.tour.tier || 0) >= 3 && b.tour.id !== skip)
+    .sort((a, b) => (b.tour.tier || 0) - (a.tour.tier || 0)).slice(0, 4);
+  const soon = (top.upcoming || []).filter(b => human(b) && (b.tour.tier || 0) >= 4).slice(0, 4 - live.length);
+  const rows = [...live.map(b => [b, true]), ...(live.length ? [] : soon.map(b => [b, false]))];
+  if (!rows.length) return;
+  onNow.querySelector('.ln-list').replaceChildren(...rows.map(([b, isLive]) => {
+    const a = el('a', 'ln-row');
+    a.href = `/events?id=${b.tour.id}`;
+    a.append(el('span', isLive ? 'tag live' : 'tag', isLive ? 'Live' : 'Soon'),
+      el('span', 'ln-name', b.tour.name.split(' | ')[0]),
+      el('span', 'ln-round', isLive ? (b.round?.name || '') : (b.tour.dates ? 'in ' + untilText(b.tour.dates[0]) : '')));
+    return a;
+  }));
+  if (!live.length) onNow.querySelector('h2').textContent = 'Coming up';
+  onNow.hidden = false;
+}
+
+const gmForm = document.getElementById('gm-form');
+if (gmForm) gmForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const user = gmForm.querySelector('input').value.trim();
+  if (/^[A-Za-z0-9_-]{2,30}$/.test(user)) location.href = `/match?user=${encodeURIComponent(user)}`;
+  else gmForm.querySelector('input').focus();
+});
 
 /* ---------------- the other live games ---------------- */
 
@@ -232,6 +264,7 @@ async function gridLoop(top) {
     if (top) {
       // the featured pick is known straight away, so the grid can skip it
       S.info = pickFeatured(top);
+      fillOnNow(top);
       startStage(top).catch(() => { stage.classList.add('ready'); stageText([el('span', '', "Couldn't load this game just now.")]); });
     } else {
       stage.hidden = true;

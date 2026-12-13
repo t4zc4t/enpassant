@@ -312,14 +312,133 @@ def top_ten(data):
 """
 
 
+def games_data():
+    folder = SITE / "data" / "games"
+    if not (folder / "index.json").exists():
+        return []
+    index = json.loads((folder / "index.json").read_text(encoding="utf-8"))
+    games = []
+    for m in index["months"]:
+        d = json.loads((folder / f"{m}.json").read_text(encoding="utf-8"))
+        for g in d["games"]:
+            g["event"] = d["events"].get(g["t"], {}).get("name", "")
+            games.append(g)
+    return games
+
+
+def first_last(name):
+    last, _, first = (name or "?").partition(", ")
+    return f"{first} {last}".strip() if first else last
+
+
+def upsets_now(games, n=3):
+    month = max(((g["d"] or "")[:7] for g in games), default="")
+    found = []
+    for g in games:
+        if (g["d"] or "")[:7] != month or g["p"] < 2 or not g["we"] or not g["be"] or g["res"] == "1/2-1/2":
+            continue
+        won = g["res"] == "1-0"
+        gap = (g["be"] - g["we"]) if won else (g["we"] - g["be"])
+        if gap >= 100:
+            found.append((gap, g, won))
+    found.sort(key=lambda x: -x[0])
+    return found[:n]
+
+
+def hub_upsets(games):
+    rows = []
+    for gap, g, won in upsets_now(games):
+        winner, loser = (g["w"], g["b"]) if won else (g["b"], g["w"])
+        href = f"/game?round={g['r']}&amp;game={g['g']}"
+        rows.append(f"""        <a class="hub-row" href="{href}">
+          <span class="hub-big mono">+{gap}</span>
+          <span class="hub-what"><b>{esc(first_last(winner))}</b> beat {esc(first_last(loser))}<small>{esc(g['event'].split(' | ')[0])}</small></span>
+        </a>""")
+    return "\n".join(rows) or '        <p class="label">No upsets saved yet this month</p>'
+
+
+def hub_rising():
+    path = SITE / "data" / "prodigies.json"
+    if not path.exists():
+        return '        <p class="label">Coming with the next FIDE list</p>'
+    d = json.loads(path.read_text(encoding="utf-8"))
+    young = [p for p in d["players"] if p.get("born") and d["year"] - p["born"] <= 20 and p.get("standard")]
+    young.sort(key=lambda p: -p["standard"])
+    rows = []
+    for p in young[:3]:
+        rows.append(f"""        <a class="hub-row" href="/players?id={p['id']}">
+          <span class="hub-big mono">{p['standard']}</span>
+          <span class="hub-what"><b>{esc(p['name'])}</b>{esc(p['fed'])} · age {d['year'] - p['born']}<small>{esc(p['title'] or 'untitled')}</small></span>
+        </a>""")
+    return "\n".join(rows)
+
+
+def mini_table(rows, label):
+    body = "\n".join(
+        f'<tr><td class="pos mono">{r["rank"]}</td><td class="who"><span class="ttl">{esc(r["title"] or "")}</span>'
+        f'<a class="dlink" href="/players?id={r["id"]}">{esc(r["name"])}</a></td><td class="num mono pts">{r["rating"]}</td></tr>'
+        for r in rows)
+    return f"""      <div class="table-box">
+        <table class="short hub-table" aria-label="{esc(label)}">
+          <tbody>
+{body}
+          </tbody>
+        </table>
+      </div>"""
+
+
+def hub(data):
+    games = games_data()
+    ranks = ""
+    if data:
+        std = data["lists"]["standard"]
+        ranks = f"""  <section class="wrap block hub-ranks" aria-labelledby="ranks-head">
+    <div class="block-head"><h2 id="ranks-head">Rankings</h2><a class="text-link" href="/rankings">Full rankings</a></div>
+    <p class="label intro">Standard, FIDE rating list, {esc(data['period'])}</p>
+    <div class="hub-two">
+      <div><h3 class="hub-sub">World</h3>
+{mini_table(std['open'][:5], 'World top 5')}
+      </div>
+      <div><h3 class="hub-sub">India</h3>
+{mini_table(std['india'][:5], 'India top 5')}
+      </div>
+    </div>
+  </section>
+"""
+    return f"""  <section class="wrap block live-now" id="live-now" aria-labelledby="live-now-head" hidden>
+    <div class="block-head"><h2 id="live-now-head">On now</h2><a class="text-link" href="/live">Every live board</a></div>
+    <div class="ln-list"></div>
+  </section>
+  <section class="wrap block hub" aria-label="Around the site">
+    <div class="hub-grid">
+      <div class="panel hub-card">
+        <div class="hub-head"><h2 class="panel-title">Biggest upsets this month</h2><a class="text-link" href="/upsets">All upsets</a></div>
+{hub_upsets(games)}
+      </div>
+      <div class="panel hub-card">
+        <div class="hub-head"><h2 class="panel-title">Rising stars</h2><a class="text-link" href="/prodigies">Prodigies</a></div>
+{hub_rising()}
+      </div>
+      <div class="panel hub-card hub-gm">
+        <div class="hub-head"><h2 class="panel-title">Which GM do you play like?</h2></div>
+        <p class="hub-note">Your Lichess games against the grandmasters' openings and habits.</p>
+        <form class="mt-form" id="gm-form" action="/match">
+          <input class="find-input" type="search" name="user" placeholder="Lichess username" aria-label="Lichess username" autocomplete="off" spellcheck="false">
+          <button class="btn btn-solid" type="submit">Find out</button>
+        </form>
+      </div>
+    </div>
+  </section>
+{ranks}"""
+
+
 def home(data=None):
-    desc = ("Live top chess on a moving board: the World Championship and the big events move by move, "
-            "with clocks, rating changes and the FIDE rankings.")
+    desc = ("Live top chess with an engine on the board: the World Championship and the big events move by move, "
+            "plus tournament odds, upsets, prodigies and the FIDE rankings.")
     body = f"""
 <main id="main" tabindex="-1">
 {stage()}
-{live_block(3, "Also live", True)}
-{top_ten(data)}
+{hub(data)}
 </main>
 """
     return head(f"{NAME} · Live chess, FIDE rankings and tournament odds", desc, "/") + header(None) + body + footer("live.js")
