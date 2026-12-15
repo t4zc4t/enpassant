@@ -13,6 +13,7 @@ NAV = [
     ("live", "Live"),
     ("events", "Events"),
     ("rankings", "Rankings"),
+    ("ratings", "Live ratings"),
     ("players", "Players"),
     ("prodigies", "Prodigies"),
     ("compare", "Compare"),
@@ -51,13 +52,19 @@ PAGES = {
     "rankings": {
         "title": "FIDE rankings: standard, rapid and blitz",
         "head": "Rankings",
-        "desc": "The FIDE top lists for standard, rapid and blitz, open and women, with a live view of every Indian player in the events we follow.",
-        "lede": "The FIDE top lists for standard, rapid and blitz, plus a live view of every Indian player in the events we follow.",
+        "desc": "The FIDE top lists for standard, rapid and blitz: open, women, juniors, girls and India, with who moved since last month.",
+        "lede": "The FIDE top lists for standard, rapid and blitz.",
         "plan": [
             "Open, women and junior top lists, updated every month from FIDE",
             "Who moved up or down since last month",
-            "India live: every Indian player's rating change in the events we follow, not only the top 100",
         ],
+    },
+    "ratings": {
+        "title": "Live chess ratings: every rating change as rounds finish",
+        "head": "Live ratings",
+        "desc": "Live FIDE rating changes for every player in the chess events on now, round by round, with an India view.",
+        "lede": "",
+        "plan": [],
     },
     "players": {
         "title": "Top chess players: ratings, openings and clock habits",
@@ -520,6 +527,7 @@ def rankings(data):
 # pages filled in by their own script
 DATA_PAGES = {
     "events": "events.js",
+    "ratings": "ratings.js",
     "players": "players.js",
     "prodigies": "prodigies.js",
     "compare": "compare.js",

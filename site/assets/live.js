@@ -188,7 +188,7 @@ function fillCard(card, g) {
     if (!live && g.status) {
       const res = g.status.split('-')[side];
       const score = res === '1' ? 1 : res === '0' ? 0 : 0.5;
-      const ch = ratingChange(p.rating, other.rating, score);
+      const ch = ratingChange(p.rating, other.rating, score, g.info?.tour?.info?.fideTC);
       delta.textContent = ch == null ? '' : (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(1);
       delta.title = "Rating change, worked out with FIDE's formula";
       delta.className = 'gp-delta mono ' + (ch > 0.05 ? 'up' : ch < -0.05 ? 'down' : '');
