@@ -14,6 +14,7 @@ const FOLLOW = b => human(b) && rated(b) && ((b.tour.tier || 0) >= 4 || india(b)
 const started = b => b.round?.ongoing || b.round?.finished || b.roundToLink?.finished;
 const POLL = 30000;
 const SHORT = 50;
+let showAll = false;
 const VIEWS = [['all', 'All'], ['india', 'India']];
 
 let view = new URLSearchParams(location.search).get('view') === 'india' ? 'india' : 'all';
@@ -186,13 +187,13 @@ function render() {
     body.append(el('p', 'label', view === 'india' ? 'No Indian players in the events on now' : 'Nothing on right now'));
     return;
   }
-  const tbl = table(head, trs.slice(0, SHORT), 'rank lr-table');
+  const tbl = table(head, showAll ? trs : trs.slice(0, SHORT), 'rank lr-table');
   tbl.classList.add('spoil');
   body.append(tbl);
-  if (trs.length > SHORT) {
+  if (!showAll && trs.length > SHORT) {
     const more = el('button', 'btn ev-more', `Show all ${trs.length}`);
     more.type = 'button';
-    more.addEventListener('click', () => { tbl.querySelector('tbody').append(...trs.slice(SHORT)); more.remove(); });
+    more.addEventListener('click', () => { showAll = true; tbl.querySelector('tbody').append(...trs.slice(SHORT)); more.remove(); });
     body.append(more);
   }
 }

@@ -47,6 +47,15 @@ async function startStage(top) {
     const gid = gameIdOf(game.headers);
     stage.querySelector('.stage-title').textContent = `${short(game.headers.White)} vs ${short(game.headers.Black)}`;
     stage.querySelector('.stage-open').href = gameLink(big.round.id, gid);
+    const finished = h => [el('span', 'tag', 'Finished'), el('span', '', big.round.name), el('span', 'spoil', h.Result.replace('1/2', '½'))];
+    const over = h => h.Result && h.Result !== '*';
+    if (over(game.headers)) {
+      // the round is on, but its first board has already finished
+      stageText(finished(game.headers));
+      S.viewer.load(game, { at: 'end' });
+      stage.classList.add('ready');
+      return;
+    }
     stageText([el('span', 'tag live', 'Live'), el('span', '', big.round.name)]);
     S.viewer.load(game, { at: 'end', live: true });
     const thinkTime = async () => {
@@ -63,8 +72,8 @@ async function startStage(top) {
         try {
           const g = readGame(await get(`${API}/study/${big.round.id}/${gid}.pgn?clocks=true`, 'pgn'));
           S.viewer.update(g);
-          if (g.headers.Result && g.headers.Result !== '*') {
-            stageText([el('span', 'tag', 'Finished'), el('span', '', `${big.round.name} · `), el('span', 'spoil', g.headers.Result.replace('1/2', '½'))]);
+          if (over(g.headers)) {
+            stageText(finished(g.headers));
             return;
           }
           thinkTime();

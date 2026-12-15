@@ -30,7 +30,7 @@ function status(h, live) {
     const word = h.Result === '1-0' ? `${short(h.White)} won` : h.Result === '0-1' ? `${short(h.Black)} won` : 'Drawn';
     bits.push(el('span', 'tag', 'Finished'), el('span', 'spoil', `${word} · ${h.Result.replace(/1\/2/g, '½')}`));
   }
-  if (h.Opening) bits.push(el('span', 'game-opening', '· ' + h.Opening));
+  if (h.Opening) bits.push(el('span', 'game-opening', h.Opening));
   head.status.replaceChildren(...bits);
 }
 
