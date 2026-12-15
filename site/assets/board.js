@@ -52,10 +52,10 @@ export function untilText(t) {
   return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s % 60).padStart(2, '0')}s`;
 }
 
-// FIDE's own formula with K from the rating (juniors and new players get 40, which a single game can't show)
-export function ratingChange(mine, theirs, score, tc = 'standard') {
+// FIDE's own formula, with K from the rating and birth year
+export function ratingChange(mine, theirs, score, tc = 'standard', born = null) {
   if (!mine || !theirs) return null;
-  return ruleK(mine) * (score - expected(mine, theirs, tc));
+  return ruleK(mine, born, tc) * (score - expected(mine, theirs, tc));
 }
 
 export class Board {

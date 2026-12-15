@@ -8,7 +8,7 @@ The homepage opens on the big match of the moment, like the World Championship, 
 
 ## Events
 
-The events page lists the top events on right now (Lichess's own top tiers, plus Indian events). Opening one reads every round straight from Lichess in the browser and builds the table: points, games played, performance rating and rating gained or lost with FIDE's formula, using each player's real K where Lichess shows it (see Live ratings).
+The events page lists the top events on right now (Lichess's own top tiers, plus Indian events). Opening one reads every round straight from Lichess in the browser and builds the table: points, games played, performance rating and rating gained or lost with FIDE's formula, with the K rules under Live ratings.
 
 Each player's win chance comes from playing the rest of the event out 8,000 times. Every game left is decided at random by both ratings: the Elo expectation sets who is more likely to win, and the draw chance starts from a rate that grows with the players' strength (lower in rapid and blitz) and then leans towards the event's own draw rate as games come in. Round robins know exactly who still has to play whom; Swiss events are paired each round by score among players who haven't met; a level match goes to tiebreaks won by the higher-rated player more often. A shared first place splits the share. The arrow next to a chance is how much it moved since the round before. Odds only show when every board of the event is broadcast; for big opens that only show the top boards the table is marked partial, and knockouts and team events just list their rounds.
 
@@ -19,11 +19,11 @@ The live ratings page lists every rated player in the events on now with their F
 How the numbers are worked out:
 
 - Each game uses FIDE's formula, K × (score − expected score). A rating gap over 400 counts as 400, except in standard for players rated 2650 and up, as in FIDE's rules from October 2025.
-- K is 40 for juniors under 2300 and players with under 30 games, 20 below 2400 and 10 from 2400. A single game can't show which of these a player has, so the page reads it from Lichess's own event total for that player (its broadcast players list, which uses the real K): it picks the one of 10, 20 or 40 that adds up to that total. If none fits cleanly, it falls back to 10 at 2400 and up, 20 below.
+- K is 40 for juniors under 2300 (in standard, until the end of the year they turn 18), 10 from 2400 and 20 otherwise. Birth years come from our own `players.json`, so a junior we don't have yet gets 20. Lichess shows each player's real K on its broadcast pages, but only its `/api/` paths can be read from another site, so the page can't use them. New players (under 30 rated games) also get 40 from FIDE, which no public data here shows; the live page and the events table use the same rule.
 - Changes are shown to one decimal per round; FIDE rounds once per rating period, so the live rating is the rating plus the rounded total. The rule that caps K × games at 700 in one period isn't applied.
 - Chess960 and freestyle events are left out, since FIDE doesn't rate them.
 
-Lichess publishes no request limits, only that clients should make one request at a time and wait a minute after a 429. The page follows that: one request at a time with a short gap, a one-minute pause on a 429, finished rounds kept in the browser for 30 days, the players list fetched again only when a game finishes, and ongoing events checked every 30 seconds while the tab is open.
+Lichess publishes no request limits, only that clients should make one request at a time and wait a minute after a 429, and that broadcast calls without a token are heavily rate limited. The page follows that: one request at a time with a short gap, a one-minute pause on a 429, finished rounds kept in the browser for 30 days, and ongoing events checked every 30 seconds while the tab is open.
 
 ## Saved games, upsets and fighting spirit
 

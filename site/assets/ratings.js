@@ -1,7 +1,7 @@
 // live ratings: every player in the events on now, with what each finished round did to their FIDE rating
 import { API, el, get, sleep, human, nice } from '/assets/board.js';
 import { chips, table, td, setParam } from '/assets/data.js';
-import { playerGames, settle } from '/assets/rating.js';
+import { playerGames, settle, births } from '/assets/rating.js';
 
 const page = document.getElementById('ratings');
 const bar = page.querySelector('.data-bar');
@@ -84,19 +84,8 @@ async function loadEvent(b) {
     try { rounds.push(await round(r)); } catch { if (kept) rounds.push(kept); }
   }
   const ev = { tour: full.tour, tc, rounds, ongoing: list.some(r => r.ongoing) };
-  // Lichess's totals only move when a game ends
-  const done = rounds.reduce((s, r) => s + (r.games || []).filter(g => g.status && g.status !== '*').length, 0);
-  ev.done = done;
-  ev.totals = old && old.done === done ? old.totals : null;
-  if (!ev.totals) {
-    try { ev.totals = await call(`https://lichess.org/broadcast/${id}/players`); } catch { ev.totals = old?.totals || []; }
-  }
-  const byFide = new Map((ev.totals || []).filter(p => p.fideId).map(p => [String(p.fideId), p]));
-  ev.unrated = ev.totals.length > 0 && ev.totals.every(p => !p.ratingDiffs);
-  ev.players = [...playerGames(rounds, tc).values()].filter(p => p.rating).map(p => {
-    const lp = byFide.get(String(p.fideId));
-    return settle(p, lp?.ratingDiffs?.[tc] ?? null);
-  });
+  const born = await births();
+  ev.players = [...playerGames(rounds, tc).values()].filter(p => p.rating).map(p => settle(p, tc, born.get(String(p.fideId))));
   events.set(id, ev);
   return ev;
 }
@@ -125,7 +114,6 @@ function roundCell(p, ev) {
 function rows() {
   const out = [];
   for (const ev of events.values()) {
-    if (ev.unrated) continue;
     for (const p of ev.players) {
       if (view === 'india' && p.fed !== 'IND') continue;
       if (!p.games.length) continue;
@@ -150,7 +138,7 @@ function rounds(p, ev) {
 function render() {
   const list = rows();
   body.replaceChildren();
-  const live = [...events.values()].filter(e => !e.unrated);
+  const live = [...events.values()];
   const head = [['Player'], ['Event'], ['Rating', true], ['Round', true], ['±', true], ['Live', true]];
   const trs = [];
   for (const { p, ev } of list) {

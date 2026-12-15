@@ -1,7 +1,7 @@
 // the events page: current top events, then standings and win chances for one of them
 import { API, el, get, sleep, human, gameLink, nice, untilText } from '/assets/board.js';
 import { chips, pts, table, td } from '/assets/data.js';
-import { expected as fideExpected, ruleK, readK } from '/assets/rating.js';
+import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
 
 const page = document.getElementById('events');
 const note = page.querySelector('.data-note');
@@ -198,24 +198,10 @@ function simulate({ t, rounds, players, games, tc, upTo }) {
   return share;
 }
 
-// Lichess's player totals use each player's real FIDE K (40 for juniors and new players), so read K back off them
-async function realK(id, players, games, tc) {
-  let totals = [];
-  try { totals = await get(`https://lichess.org/broadcast/${id}/players`); } catch { /* the rating rule will do */ }
-  const total = new Map(totals.filter(p => p.fideId).map(p => [String(p.fideId), p.ratingDiffs?.[tc]]));
-  const ks = new Map();
-  for (const p of players.values()) {
-    if (!p.rating || !p.fideId) continue;
-    const d = [];
-    for (const g of games) {
-      if (!g.res || (g.w !== p.id && g.b !== p.id)) continue;
-      const them = players.get(g.w === p.id ? g.b : g.w);
-      if (them.rating) d.push(g.res[g.w === p.id ? 0 : 1] - fideExpected(p.rating, them.rating, tc));
-    }
-    const k = readK(p.rating, d, total.get(String(p.fideId)) ?? null);
-    if (k) ks.set(p.id, k);
-  }
-  return p => ks.get(p.id) || ruleK(p.rating);
+// K from the rating, with 40 for juniors whose birth year we have
+async function realK(players, tc) {
+  const born = await births();
+  return p => ruleK(p.rating, born.get(String(p.fideId)), tc);
 }
 
 function pct(x) {
@@ -247,7 +233,7 @@ async function one(id) {
     await sleep(250);
   }
   const { players, games } = collect(rounds);
-  const kOf = await realK(id, players, games, tc);
+  const kOf = await realK(players, tc);
   const finished = rounds.filter(r => r.round.finished);
   const lastDone = finished.length ? rounds.indexOf(finished[finished.length - 1]) : -1;
   const knockout = /knock|elimin|team|olympiad|league/i.test(t.info?.format || '') || /team/i.test(t.name);

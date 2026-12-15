@@ -1,7 +1,15 @@
 // homepage and live page: the featured game up top, the other live games as cards
 import { API, Board, START, el, nice, short, human, eventName, get, gameLink, fmtClock, untilText, ratingChange } from '/assets/board.js';
+import { births } from '/assets/rating.js';
 import { Viewer, readGame } from '/assets/viewer.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
+
+// birth years for junior K, loaded only once a finished game needs them
+let born = null;
+function bornOf(id) {
+  if (!born) { born = new Map(); births().then(m => { born = m; }); }
+  return born.get(String(id));
+}
 
 const B = API + '/broadcast';
 const firstGame = pgn => pgn.split(/\n\n(?=\[Event )/)[0];
@@ -188,7 +196,7 @@ function fillCard(card, g) {
     if (!live && g.status) {
       const res = g.status.split('-')[side];
       const score = res === '1' ? 1 : res === '0' ? 0 : 0.5;
-      const ch = ratingChange(p.rating, other.rating, score, g.info?.tour?.info?.fideTC);
+      const ch = ratingChange(p.rating, other.rating, score, g.info?.tour?.info?.fideTC, bornOf(p.fideId));
       delta.textContent = ch == null ? '' : (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(1);
       delta.title = "Rating change, worked out with FIDE's formula";
       delta.className = 'gp-delta mono ' + (ch > 0.05 ? 'up' : ch < -0.05 ? 'down' : '');
