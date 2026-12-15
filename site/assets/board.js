@@ -1,4 +1,5 @@
 // the board and the small helpers every live page shares
+import { expected, ruleK } from '/assets/rating.js';
 export const API = 'https://lichess.org/api';
 export const FILES = 'abcdefgh';
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -51,12 +52,10 @@ export function untilText(t) {
   return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s % 60).padStart(2, '0')}s`;
 }
 
-// FIDE's own formula; K is 10 at 2400 and up, 20 below (juniors get 40, which we can't see here)
-export function ratingChange(mine, theirs, score) {
+// FIDE's own formula, with K from the rating and birth year
+export function ratingChange(mine, theirs, score, tc = 'standard', born = null) {
   if (!mine || !theirs) return null;
-  const diff = Math.max(-400, Math.min(400, theirs - mine));
-  const expected = 1 / (1 + Math.pow(10, diff / 400));
-  return (mine >= 2400 ? 10 : 20) * (score - expected);
+  return ruleK(mine, born, tc) * (score - expected(mine, theirs, tc));
 }
 
 export class Board {

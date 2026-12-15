@@ -1,6 +1,7 @@
 // the events page: current top events, then standings and win chances for one of them
 import { API, el, get, sleep, human, gameLink, nice, untilText } from '/assets/board.js';
 import { chips, pts, table, td } from '/assets/data.js';
+import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
 
 const page = document.getElementById('events');
 const note = page.querySelector('.data-note');
@@ -53,7 +54,6 @@ async function list() {
 
 const RESULT = { '1-0': [1, 0], '0-1': [0, 1], '½-½': [0.5, 0.5], '1/2-1/2': [0.5, 0.5] };
 
-function k(rating, tc) { return tc === 'standard' ? (rating >= 2400 ? 10 : 20) : 20; }
 function expected(a, b) { return 1 / (1 + Math.pow(10, Math.max(-400, Math.min(400, b - a)) / 400)); }
 
 // draws get likelier the stronger the players and the slower the game
@@ -80,7 +80,7 @@ function collect(rounds) {
   return { players, games };
 }
 
-function standings(players, games, tc, upTo = Infinity) {
+function standings(players, games, tc, upTo = Infinity, kOf = p => ruleK(p.rating)) {
   const rows = new Map([...players.values()].map(p => [p.id, { ...p, score: 0, played: 0, opp: 0, rated: 0, net: 0, diff: 0, w: 0, d: 0, l: 0 }]));
   for (const g of games) {
     if (!g.res || g.round > upTo) continue;
@@ -93,7 +93,7 @@ function standings(players, games, tc, upTo = Infinity) {
       me.opp += them.rating;
       me.rated++;
       me.net += s === 1 ? 1 : s === 0 ? -1 : 0;
-      if (me.rating) me.diff += k(me.rating, tc) * (s - expected(me.rating, them.rating));
+      if (me.rating) me.diff += kOf(me) * (s - fideExpected(me.rating, them.rating, tc));
     }
   }
   for (const r of rows.values()) {
@@ -198,6 +198,12 @@ function simulate({ t, rounds, players, games, tc, upTo }) {
   return share;
 }
 
+// K from the rating, with 40 for juniors whose birth year we have
+async function realK(players, tc) {
+  const born = await births();
+  return p => ruleK(p.rating, born.get(String(p.fideId)), tc);
+}
+
 function pct(x) {
   if (x == null) return '';
   if (x >= 0.995 && x < 1) return '>99%';
@@ -227,6 +233,7 @@ async function one(id) {
     await sleep(250);
   }
   const { players, games } = collect(rounds);
+  const kOf = await realK(players, tc);
   const finished = rounds.filter(r => r.round.finished);
   const lastDone = finished.length ? rounds.indexOf(finished[finished.length - 1]) : -1;
   const knockout = /knock|elimin|team|olympiad|league/i.test(t.info?.format || '') || /team/i.test(t.name);
@@ -252,7 +259,7 @@ async function one(id) {
     const latest = Math.max(-1, ...games.filter(g => g.res).map(g => g.round));
     const nowShare = complete && n <= 64 ? simulate({ ...ctx, upTo: Infinity }) : null;
     const before = nowShare && latest > 0 ? simulate({ ...ctx, upTo: latest - 1 }) : null;
-    const rows = standings(players, games, tc);
+    const rows = standings(players, games, tc, Infinity, kOf);
     const head = [['#'], ['Player'], ['Rating', true], ['Points', true], ['Played', true], ['Perf', true], ['Rating ±', true]];
     if (nowShare) head.push(['Win chance', true]);
     let place = 0;

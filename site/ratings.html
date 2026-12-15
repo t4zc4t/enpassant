@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live chess ratings: every rating change as rounds finish · EnPassant</title>
+<meta name="description" content="Live FIDE rating changes for every player in the chess events on now, round by round, with an India view.">
+<meta name="theme-color" content="#0B0909">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/theme.js"></script>
+<link rel="canonical" href="https://en-passant.pages.dev/ratings">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EnPassant">
+<meta property="og:title" content="Live chess ratings: every rating change as rounds finish · EnPassant">
+<meta property="og:description" content="Live FIDE rating changes for every player in the chess events on now, round by round, with an India view.">
+<meta property="og:url" content="https://en-passant.pages.dev/ratings">
+<meta property="og:image" content="https://en-passant.pages.dev/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="EnPassant: live chess, rankings and tournament odds, with the latest numbers">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "EnPassant", "url": "https://en-passant.pages.dev/", "description": "Live FIDE rating changes for every player in the chess events on now, round by round, with an India view."}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/">
+      <span class="brand-name">EN PASSANT</span>
+      <span class="brand-jp" lang="ja">アン・パッサン</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="/live">Live</a>
+      <a href="/events">Events</a>
+      <a href="/rankings">Rankings</a>
+      <a href="/ratings" aria-current="page">Live ratings</a>
+      <a href="/players">Players</a>
+      <a href="/prodigies">Prodigies</a>
+      <a href="/compare">Compare</a>
+      <details class="nav-more"><summary>More</summary><div class="nav-menu">
+        <a href="/match">Play like a GM</a>
+        <a href="/upsets">Upsets</a>
+        <a href="/spirit">Fighting spirit</a>
+      </div></details>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="wrap page-head">
+    <h1 class="page-title">Live ratings</h1>
+    <p class="lede"></p>
+  </section>
+  <section class="wrap block data-page" id="ratings">
+    <div class="data-bar"></div>
+    <p class="label data-note">Loading…</p>
+    <div class="data-out"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>Fan project · not linked to FIDE, Lichess or Chess.com</span>
+    <span>Data from FIDE and Lichess</span>
+  </div>
+</footer>
+<script type="module" src="/assets/ratings.js"></script>
+</body>
+</html>
