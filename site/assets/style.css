@@ -671,3 +671,10 @@ main { flex: 1 0 auto; min-height: 0; }
 .gcard[style*="span"] .gcard-board { width: 100%; max-width: 380px; align-self: center; }
 .ev-part { display: flex; flex-direction: column; min-width: 0; }
 .pd-under { margin-bottom: 12px; }
+/* narrow board cards drop the rating so the name has room */
+.live-grid .gcard { container-type: inline-size; }
+@container (max-width: 250px) {
+  .gp { gap: 6px; }
+  .gp-rating, .gp-delta { display: none; }
+  .gp-clock { min-width: 0; padding: 2px 6px; font-size: 12px; }
+}
