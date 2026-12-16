@@ -2,6 +2,7 @@
 import { API, Board, START, el, nice, short, human, eventName, get, gameLink, fmtClock, untilText, ratingChange } from '/assets/board.js';
 import { births } from '/assets/rating.js';
 import { Viewer, readGame } from '/assets/viewer.js';
+import { fillRows, pager } from '/assets/layout.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
 
 // birth years for junior K, loaded only once a finished game needs them
@@ -63,6 +64,14 @@ async function startStage(top) {
         const r = await get(`${B}/-/-/${big.round.id}`);
         const g = r.games.find(x => x.id === gid);
         if (g && g.status === '*') S.viewer.setThink(g.thinkTime);
+        // before the first move, the rest of the round fills the move list
+        S.viewer.setWaiting(r.games.filter(x => x.id !== gid).slice(0, 12).map((x, i) => {
+          const [w, b] = x.players || [{}, {}];
+          const li = el('li', 'vw-pair');
+          li.append(el('span', 'vw-no', `${i + 2}.`), el('span', 'vw-pw', nice(w.name)), el('span', 'mono dim', w.rating || ''),
+            el('span', 'vw-pb', nice(b.name)), el('span', 'mono dim', b.rating || ''));
+          return li;
+        }));
       } catch (e) { /* the clock just counts from now */ }
     };
     thinkTime();
@@ -254,7 +263,12 @@ function drawGrid() {
     fillCard(card, g);
     return card.el;
   });
-  grid.querySelector('.live-grid').replaceChildren(...nodes);
+  const box = grid.querySelector('.live-grid');
+  box.replaceChildren(...nodes);
+  if (max > 3) {
+    if (!G.pager) { G.pager = pager(box, { rows: 2, fill: true }); box.after(G.pager); }
+    G.pager.refresh();
+  } else fillRows(box);
   const n = [...G.games.values()].filter(g => g.status === '*').length;
   grid.querySelector('.live-note').textContent = !list.length
     ? 'No other top games on right now.'

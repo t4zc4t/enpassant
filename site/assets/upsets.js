@@ -1,5 +1,6 @@
 // biggest wins by the lower-rated player, from the games we've saved
 import { el } from '/assets/board.js';
+import { pager } from '/assets/layout.js';
 import { chips, display, eventShort, fmtDate, gameHref, loadGames, monthName, moves, nameCell, playerHref, select, setParam, table, TC, td } from '/assets/data.js';
 
 const page = document.getElementById('upsets');
@@ -7,7 +8,6 @@ const note = page.querySelector('.data-note');
 const bar = page.querySelector('.data-bar');
 const out = page.querySelector('.data-out');
 const MIN_GAP = 100;
-const SHOW = 100;
 
 const q = new URLSearchParams(location.search);
 const state = { tc: q.get('tc') || 'all', month: q.get('month') || 'all', event: q.get('event') || 'all' };
@@ -32,7 +32,7 @@ function render(all, events) {
     out.replaceChildren(el('p', 'label', 'None yet'));
     return;
   }
-  const trs = rows.slice(0, SHOW).map(({ g, gap, whiteWon }) => {
+  const trs = rows.map(({ g, gap, whiteWon }) => {
     const tr = el('tr');
     const [wName, wId, wR, wT, lName, lId, lR, lT] = whiteWon
       ? [g.w, g.wi, g.we, g.wt, g.b, g.bi, g.be, g.bt]
@@ -55,8 +55,7 @@ function render(all, events) {
   });
   const box = table([['Gap', true], ['Winner'], ['Beat'], ['Event'], ['Moves', true], ['Date'], ['', true]], trs, 'rank up-table');
   box.classList.add('spoil');
-  out.replaceChildren(box);
-  if (rows.length > SHOW) out.append(el('p', 'label fine', `Top ${SHOW} of ${rows.length}`));
+  out.replaceChildren(box, pager(box, { per: 12 }));
 }
 
 function controls(all, games, events) {

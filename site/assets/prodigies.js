@@ -1,13 +1,14 @@
 // the best young players on FIDE's list: by age, by age group, who climbed, youngest titled
 import { el } from '/assets/board.js';
 import { TC, chips, loadPlayers, nameCell, playerHref, setParam, table, td } from '/assets/data.js';
+import { fillRows, pager, tabs } from '/assets/layout.js';
 
 const page = document.getElementById('prodigies');
 const note = page.querySelector('.data-note');
 const bar = page.querySelector('.data-bar');
 const out = page.querySelector('.data-out');
 const GROUPS = [8, 10, 12, 14, 16, 18, 20];
-const SHOW = 25;
+const SHOW = 100;
 const CLIMB = 10;
 const YOUNGEST = 5;
 const TCS = Object.keys(TC);
@@ -48,13 +49,6 @@ function gainTd(p) {
   const d = gain(p);
   if (d === null) return td('num mono dim', '–');
   return td('num mono ' + (d > 0 ? 'up' : d < 0 ? 'down' : 'dim'), d > 0 ? '+' + d : String(d));
-}
-
-function head(text, extra) {
-  const h = el('div', 'block-head');
-  h.append(el('h2', null, text));
-  if (extra) h.append(extra);
-  return h;
 }
 
 // one tile per age: the top player born that year
@@ -123,6 +117,26 @@ function youngest(pool) {
   return grid.childElementCount ? grid : null;
 }
 
+function groupPane(pool) {
+  const pane = el('div', 'pd-group');
+  const pick = el('div', 'chips pd-under');
+  let shown = [];
+  const fill = () => {
+    shown.forEach(x => x.remove());
+    const t = groupTable(pool);
+    shown = t.classList.contains('table-box') ? [t, pager(t, { per: 10 })] : [t];
+    pane.append(...shown);
+  };
+  chips(pick, GROUPS.map(g => [g, `U${g}`]), state.under, v => {
+    state.under = v;
+    setParam('under', v === 16 ? null : v);
+    fill();
+  }, 'Age group');
+  pane.append(pick);
+  fill();
+  return pane;
+}
+
 function render() {
   const pool = data.players.filter(p => p[state.tc] && fits(p));
   out.replaceChildren();
@@ -130,24 +144,16 @@ function render() {
     out.append(el('p', 'label', 'No one here yet'));
     return;
   }
-  out.append(head('Best at every age'), ladder(pool));
-
-  const pick = el('div', 'chips');
-  chips(pick, GROUPS.map(g => [g, `U${g}`]), state.under, v => {
-    state.under = v;
-    setParam('under', v === 16 ? null : v);
-    out.querySelector('.pd-group').replaceChildren(groupTable(pool));
-  }, 'Age group');
-  const group = el('div', 'pd-group');
-  group.append(groupTable(pool));
-  out.append(head('Top by age group', pick), group);
-
+  // one card, a tab per view, so the same player never shows twice
+  const parts = [['Best at every age', ladder(pool)], ['Top by age group', groupPane(pool)]];
   const up = climbers(pool);
-  if (up) out.append(head(`Climbed since ${data.previousPeriod}`), up);
-
+  if (up) parts.push([`Climbed since ${data.previousPeriod}`, up]);
   // titles don't depend on the time control
   const titled = youngest(data.players.filter(fits));
-  if (titled) out.append(head('Youngest titled'), titled);
+  if (titled) parts.push(['Youngest titled', titled]);
+  out.append(tabs(parts, { key: 'prodigies' }));
+  fillRows(out.querySelector('.pd-ladder'));
+  if (titled) fillRows(titled);
 }
 
 function controls() {

@@ -1,6 +1,7 @@
 // who plays for a result in classical chess, from the games we've saved
 import { el } from '/assets/board.js';
 import { chips, display, loadGames, nameCell, playerHref, setParam, table, td } from '/assets/data.js';
+import { pager } from '/assets/layout.js';
 
 const page = document.getElementById('spirit');
 const note = page.querySelector('.data-note');
@@ -66,7 +67,8 @@ function render(all) {
     tr.append(c);
     return tr;
   });
-  out.replaceChildren(table([['#'], ['Player'], ['Rating', true], ['Games', true], ['Decisive', true], ['Draw length', true], ['Under 30', true], ['Spirit', true]], trs, 'rank sp-table'));
+  const tbl = table([['#'], ['Player'], ['Rating', true], ['Games', true], ['Decisive', true], ['Draw length', true], ['Under 30', true], ['Spirit', true]], trs, 'rank sp-table');
+  out.replaceChildren(tbl, pager(tbl, { per: 12 }));
 }
 
 loadGames().then(({ games }) => {

@@ -1,6 +1,7 @@
 // the events page: current top events, then standings and win chances for one of them
 import { API, el, get, sleep, human, gameLink, nice, untilText } from '/assets/board.js';
 import { chips, pts, table, td } from '/assets/data.js';
+import { fillRows, pager, tabs } from '/assets/layout.js';
 import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
 
 const page = document.getElementById('events');
@@ -38,15 +39,16 @@ async function list() {
   const active = (top.active || []).filter(FOLLOW);
   const soon = (top.upcoming || []).filter(FOLLOW);
   body.replaceChildren();
-  const grid = el('div', 'ev-grid');
-  grid.append(...active.map(b => eventCard(b, false)));
-  body.append(grid);
-  if (soon.length) {
-    body.append(el('h2', 'ev-h', 'Coming up'));
-    const g2 = el('div', 'ev-grid');
-    g2.append(...soon.map(b => eventCard(b, true)));
-    body.append(g2);
-  }
+  const part = (list, upcoming) => {
+    const wrap = el('div', 'ev-part');
+    const grid = el('div', 'ev-grid');
+    grid.append(...list.map(b => eventCard(b, upcoming)));
+    wrap.append(grid, pager(grid, { rows: 2, fill: true }));
+    fillRows(grid);
+    return wrap;
+  };
+  if (active.length && soon.length) body.append(tabs([['On now', part(active, false)], ['Coming up', part(soon, true)]], { key: 'events' }));
+  else if (active.length || soon.length) body.append(part(active.length ? active : soon, !active.length));
   note.textContent = active.length ? '' : 'Nothing on right now';
 }
 
@@ -293,16 +295,9 @@ async function one(id) {
       }
       return tr;
     });
-    const SHORT = 40;
-    const tbl = table(head, trs.slice(0, SHORT), 'rank ev-table');
+    const tbl = table(head, trs, 'rank ev-table');
     tbl.classList.add('spoil');
-    body.append(tbl);
-    if (trs.length > SHORT) {
-      const more = el('button', 'btn ev-more', `Show all ${trs.length}`);
-      more.type = 'button';
-      more.addEventListener('click', () => { tbl.querySelector('tbody').append(...trs.slice(SHORT)); more.remove(); });
-      body.append(more);
-    }
+    body.append(tbl, pager(tbl, { per: 12 }));
     note.textContent = complete ? '' : 'Partial table, top boards only';
   }
 
@@ -311,7 +306,9 @@ async function one(id) {
   const pick = el('div', 'chips ev-rounds');
   body.append(pick);
   const box = el('div', 'ev-games');
-  body.append(box);
+  const roundBox = el('div', 'ev-part');
+  roundBox.append(box);
+  body.append(roundBox);
   const show = ri => {
     const r = rounds[ri];
     box.replaceChildren(...(r.games || []).map(g => {
@@ -323,6 +320,10 @@ async function one(id) {
       return a;
     }));
     if (!(r.games || []).length) box.append(el('p', 'label', 'No pairings yet'));
+    box.style.minHeight = ''; delete box.dataset.fixed;
+    const old = roundBox.querySelector('.pager');
+    if (old) { old.stop(); old.remove(); }
+    roundBox.append(pager(box, { rows: 5, fill: true }));
   };
   if (rounds.length) {
     const current = rounds.findIndex(r => r.round.ongoing);

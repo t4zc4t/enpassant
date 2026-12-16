@@ -1,6 +1,7 @@
 // which top player's openings and habits are closest to a Lichess player's
 import { el } from '/assets/board.js';
 import { display, loadGames, loadPlayers, playerHref, setParam } from '/assets/data.js';
+import { fillRows, tabs } from '/assets/layout.js';
 
 const page = document.getElementById('match');
 const note = page.querySelector('.data-note');
@@ -166,10 +167,13 @@ function result(user, mine, ranked) {
   }
   out.append(hero);
 
-  const cols = el('div', 'mt-cols');
-  cols.append(bars(`${user} with White`, mine, 0), bars(`${best.p.name} with White`, best.p.prof, 0),
-    bars(`${user} with Black`, mine, 1), bars(`${best.p.name} with Black`, best.p.prof, 1));
-  out.append(cols);
+  // one card, a tab per colour, so each name shows once
+  const side = c => {
+    const cols = el('div', 'mt-cols');
+    cols.append(bars('You', mine, c), bars('GM', best.p.prof, c));
+    return cols;
+  };
+  out.append(tabs([['With White', side(0)], ['With Black', side(1)]], { key: 'match' }));
 
   const head = el('div', 'block-head');
   head.append(el('h2', null, 'Also close'));
@@ -181,6 +185,7 @@ function result(user, mine, ranked) {
     list.append(a);
   }
   out.append(head, list);
+  fillRows(list);
   note.textContent = `${mine.games} games · ${ranked.length} GMs`;
 }
 

@@ -1,5 +1,6 @@
 // two players side by side, and their games against each other
 import { el } from '/assets/board.js';
+import { pager } from '/assets/layout.js';
 import {
   TC, display, eventShort, fmtDate, form, gameHref, gamesOf, loadGames, loadPlayers, moves, playerHref,
   playerSearch, pts, setParam, table, td,
@@ -69,7 +70,7 @@ function render(a, b, people, games) {
   } else {
     const f = form(h2h);
     out.append(el('p', 'cmp-score mono spoil', `${a.name.split(' ').pop()} ${pts(f.points)} – ${pts(f.games - f.points)} ${b.name.split(' ').pop()}`));
-    out.append(table([['Date'], ['White'], ['Result'], ['Black'], ['Opening'], ['Event'], ['Moves', true], ['', true]], h2h.map(x => {
+    const tbl = table([['Date'], ['White'], ['Result'], ['Black'], ['Opening'], ['Event'], ['Moves', true], ['', true]], h2h.map(x => {
       const tr = el('tr');
       tr.append(td('mono dim', fmtDate(x.g.d)), td(null, display(x.g.w)), td('mono pts spoil', x.g.res.replace('1/2-1/2', '½-½')), td(null, display(x.g.b)),
         td('dim', x.g.op || '–'), td('dim up-ev', eventShort(x.g.ev.name)), td('num mono dim', moves(x.g)));
@@ -79,7 +80,8 @@ function render(a, b, people, games) {
       c.append(l);
       tr.append(c);
       return tr;
-    }), 'rank'));
+    }), 'rank');
+    out.append(tbl, pager(tbl, { per: 10 }));
   }
   note.textContent = '';
 }

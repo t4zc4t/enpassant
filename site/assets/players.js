@@ -1,5 +1,6 @@
 // the players page: find anyone strong, then one player's ratings, form, games and openings
 import { el } from '/assets/board.js';
+import { fillRows, pager } from '/assets/layout.js';
 import {
   TC, display, eventShort, fmtDate, form, gameHref, gamesOf, loadGames, loadPlayers, moves, nameCell, playerHref,
   playerSearch, pts, table, td,
@@ -58,14 +59,14 @@ function landing(people, games) {
     for (const id of [g.wi, g.bi]) if (id) recent.set(id, (recent.get(id) || 0) + 1);
   }
   const active = [...recent.keys()].map(id => people.byId.get(id)).filter(Boolean)
-    .sort((a, b) => (b.standard || 0) - (a.standard || 0)).slice(0, 24);
+    .sort((a, b) => (b.standard || 0) - (a.standard || 0));
   out.replaceChildren();
   if (active.length) {
     const head = el('div', 'block-head');
     head.append(el('h2', null, 'Playing in the top events'));
     const grid = el('div', 'pl-grid');
     grid.append(...active.map(p => card(p, form(gamesOf(games, p.id)))));
-    out.append(head, grid);
+    out.append(head, grid, pager(grid, { rows: 2, fill: true }));
   }
   note.textContent = '';
 }
@@ -87,6 +88,7 @@ function profile(p, people, games) {
   const f = form(mine);
   if (mine.length) tiles.append(tile('In our games', `${pts(f.points)}/${f.games}`, `+${f.w} =${f.d} −${f.l}${f.perf ? ` · perf ${f.perf}` : ''}`));
   out.append(tiles);
+  fillRows(tiles);
 
   const links = el('div', 'cta pl-links');
   const cmp = el('a', 'btn', 'Compare');
@@ -122,7 +124,7 @@ function profile(p, people, games) {
   out.append(h1, ops);
 
   // games
-  const trs = mine.slice(0, 30).map(x => {
+  const trs = mine.map(x => {
     const tr = el('tr');
     tr.append(td('mono dim', fmtDate(x.g.d)));
     const r = el('td', 'mono spoil ' + resultCls(x.score), resultText(x.score));
@@ -142,8 +144,8 @@ function profile(p, people, games) {
   });
   const h2 = el('div', 'block-head');
   h2.append(el('h2', null, 'Games'));
-  out.append(h2, table([['Date'], ['Result'], ['Colour'], ['Opponent'], ['Event'], ['Moves', true], ['', true]], trs, 'rank pl-games'));
-  if (mine.length > 30) out.append(el('p', 'label fine', `Latest 30 of ${mine.length}`));
+  const tbl = table([['Date'], ['Result'], ['Colour'], ['Opponent'], ['Event'], ['Moves', true], ['', true]], trs, 'rank pl-games');
+  out.append(h2, tbl, pager(tbl, { per: 10 }));
   note.textContent = '';
 }
 

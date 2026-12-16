@@ -311,8 +311,16 @@ export class Viewer {
     (side ? this.top : this.bottom).querySelector('.sp-clock').textContent = fmtClock(left);
   }
 
+  // something to show in the move list before the first move
+  setWaiting(nodes) {
+    this.waiting = nodes;
+    if (this.game && !this.game.steps.length) this.drawList();
+  }
+
   drawList() {
     const steps = this.game.steps;
+    this.list.classList.toggle('vw-wait', !steps.length && !!this.waiting);
+    if (!steps.length && this.waiting) { this.list.replaceChildren(...this.waiting); return; }
     const rows = [];
     for (let j = 0; j < steps.length; j += 2) {
       const li = el('li', 'vw-row');
