@@ -7,15 +7,16 @@ const spots = new Map();   // page we were on, by key, so a refresh keeps it
 const arrow = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
 
 // how many columns a grid has right now
-export const colsOf = grid => getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+// auto-fit folds empty tracks to 0px, so only count the ones with width
+export const colsOf = grid => getComputedStyle(grid).gridTemplateColumns.split(' ').filter(v => parseFloat(v) > 0).length || 1;
 
 // stretch the last row so a short row never leaves a gap
 export function fillRows(grid) {
   const fit = () => {
     if (!grid.offsetWidth) return;
-    const cols = colsOf(grid);
     const items = [...grid.children].filter(x => !x.classList.contains('extra') && !x.hidden);
     items.forEach(x => { x.style.gridColumn = ''; });
+    const cols = colsOf(grid);
     const rem = items.length % cols;
     if (!rem || cols < 2) return;
     const last = items.slice(-rem);

@@ -251,6 +251,14 @@ async function pullGrid() {
   G.fetchedAt = Date.now();
 }
 
+// a few boards that fit side by side share one full row instead of leaving a lone card
+function fitCols(box) {
+  const n = G.count || 0;
+  const fit = Math.floor((box.clientWidth + 18) / 228);
+  const want = n > 1 && n <= fit ? `repeat(${n}, minmax(0, 1fr))` : '';
+  if (box.style.gridTemplateColumns !== want) box.style.gridTemplateColumns = want;
+}
+
 function drawGrid() {
   const max = Number(grid.dataset.boards || 3);
   const list = [...G.games.values()].sort((a, b) =>
@@ -266,6 +274,9 @@ function drawGrid() {
   const box = grid.querySelector('.live-grid');
   box.replaceChildren(...nodes);
   if (max > 3) {
+    G.count = nodes.length;
+    fitCols(box);
+    if (!G.fit) { G.fit = new ResizeObserver(() => fitCols(box)); G.fit.observe(box); }
     if (!G.pager) { G.pager = pager(box, { rows: 2, fill: true }); box.after(G.pager); }
     G.pager.refresh();
   } else fillRows(box);
