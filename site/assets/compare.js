@@ -5,7 +5,7 @@ import {
   TC, display, eventShort, fmtDate, form, gameHref, gamesOf, loadGames, loadPlayers, moves, playerHref,
   playerSearch, pts, setParam, table, td,
 } from '/assets/data.js';
-import { bars, card, side, stack, stats } from '/assets/frame.js';
+import { bars, card, columns, side, stack, stats } from '/assets/frame.js';
 
 const page = document.getElementById('compare');
 const note = page.querySelector('.data-note');
@@ -13,13 +13,17 @@ const out = page.querySelector('.data-out');
 const pickers = page.querySelector('.data-bar');
 const year = new Date().getUTCFullYear();
 
-function gameTd(g) {
-  const c = el('td', 'num');
-  const l = el('a', 'text-link', 'Game');
+// the event name links to the game itself
+function eventTd(g) {
+  const c = el('td', 'dim up-ev');
+  const l = el('a', 'text-link', eventShort(g.ev.name));
   l.href = gameHref(g);
+  l.title = g.ev.name;
   c.append(l);
   return c;
 }
+
+const LENGTH = [['<30', 0, 30], ['30', 30, 40], ['40', 40, 50], ['50', 50, 60], ['60', 60, 70], ['70+', 70, 1e9]];
 
 // the default pair: two of the top 30 who have met in our games, else the top two
 function startPair(top, games) {
@@ -106,20 +110,28 @@ function render(a, b, people, games) {
   const colours = (list, f) => bars([['With White', f(list.filter(x => x.white))], ['With Black', f(list.filter(x => !x.white))]].map(([k, v]) => [k, v, v + '%']), { max: 100 });
   const pct = l => l.length ? Math.round(100 * l.reduce((t, x) => t + x.score, 0) / l.length) : 0;
   const both = el('div', 'cmp-side');
-  both.append(colours(ga, pct), colours(gb, pct));
+  for (const [k, list] of [['Player one', ga], ['Player two', gb]]) {
+    const g = el('div', 'cmp-col');
+    g.append(el('span', 'label', k), colours(list, pct));
+    both.append(g);
+  }
+  // how long their games ran: the meetings if any, else all of both
+  const pool = h2h.length ? h2h : [...ga, ...gb];
+  const len = LENGTH.map(([k, lo, hi]) => [k, pool.filter(x => { const m = moves(x.g); return m >= lo && m < hi; }).length]);
   side(
     card("Player one's results", res(fa), fa.games ? `${fa.games} games` : ''),
     card("Player two's results", res(fb), fb.games ? `${fb.games} games` : ''),
-    card('Score by colour', both, 'Player one, then player two'),
+    card('Score by colour', both),
+    card('Moves per game', columns(len), h2h.length ? 'Games between them' : 'Both players'),
   );
   const head = el('div', 'block-head');
   if (h2h.length) {
     // games between them, told from player one's side so no name shows twice
     head.append(el('h2', null, 'Head to head'));
-    const tbl = table([['Date'], ['Player one'], ['Result'], ['Opening'], ['Event'], ['Moves', true], ['', true]], h2h.map(x => {
+    const tbl = table([['Date'], ['Player one'], ['Result'], ['Opening'], ['Event'], ['Moves', true]], h2h.map(x => {
       const tr = el('tr');
-      tr.append(td('mono dim', fmtDate(x.g.d)), td(null, x.white ? 'White' : 'Black'), td('mono pts spoil cmp-res', x.score === 1 ? 'Won' : x.score === 0 ? 'Lost' : 'Drew'),
-        td('dim up-ev', (x.g.op || '–').split(':')[0]), td('dim up-ev', eventShort(x.g.ev.name)), td('num mono dim', moves(x.g)), gameTd(x.g));
+      tr.append(td('mono dim nowrap', fmtDate(x.g.d)), td(null, x.white ? 'White' : 'Black'), td('mono pts spoil cmp-res', x.score === 1 ? 'Won' : x.score === 0 ? 'Lost' : 'Drew'),
+        td('dim up-ev', (x.g.op || '–').split(':')[0]), eventTd(x.g), td('num mono dim', moves(x.g)));
       return tr;
     }), 'rank');
     out.append(head, tbl, pager(tbl, { per: 8 }));
@@ -129,10 +141,10 @@ function render(a, b, people, games) {
     const last = list => {
       const rows = [...list].sort((x, y) => (y.g.d || '').localeCompare(x.g.d || '')).slice(0, 8);
       if (!rows.length) return el('p', 'label', 'No games yet');
-      return table([['Date'], ['Against'], ['Colour'], ['Result'], ['Event'], ['', true]], rows.map(x => {
+      return table([['Date'], ['Against'], ['Colour'], ['Result'], ['Event']], rows.map(x => {
         const tr = el('tr');
-        tr.append(td('mono dim', fmtDate(x.g.d)), td(null, display(x.them)), td('dim', x.white ? 'White' : 'Black'),
-          td('mono pts spoil cmp-res', x.score === 1 ? 'Won' : x.score === 0 ? 'Lost' : 'Drew'), td('dim up-ev', eventShort(x.g.ev.name)), gameTd(x.g));
+        tr.append(td('mono dim nowrap', fmtDate(x.g.d)), td(null, display(x.them)), td('dim', x.white ? 'White' : 'Black'),
+          td('mono pts spoil cmp-res', x.score === 1 ? 'Won' : x.score === 0 ? 'Lost' : 'Drew'), eventTd(x.g));
         return tr;
       }), 'rank');
     };

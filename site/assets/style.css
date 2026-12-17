@@ -762,4 +762,6 @@ td.two .two-b .ttl { display: inline; min-width: 0; margin: 0 6px 0 0; font-size
 .pd-next span.none { visibility: hidden; }
 /* compare: a player's last games */
 .cmp-res { font-weight: 700; }
-.cmp-side { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 22px; }
+.cmp-side { display: flex; flex-direction: column; gap: 20px; }
+.cmp-col { display: flex; flex-direction: column; gap: 10px; }
+td.nowrap { white-space: nowrap; }

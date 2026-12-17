@@ -2,7 +2,7 @@
 import { el } from '/assets/board.js';
 import { display, loadGames, loadPlayers, playerHref, setParam, table, td } from '/assets/data.js';
 import { fillRows, pager, tabs } from '/assets/layout.js';
-import { bars as hbars, card, count, side, stats } from '/assets/frame.js';
+import { bars as hbars, card, columns, count, side, stats } from '/assets/frame.js';
 
 const page = document.getElementById('match');
 const note = page.querySelector('.data-note');
@@ -222,7 +222,12 @@ function glance() {
     { k: 'Game length', v: Math.round(length), s: 'Moves, on average' },
   ]);
   const top = c => count(pool, p => { const f = favourites(p.prof, c, 1)[0]; return f ? GROUPS[f[1]][2] : null; }).slice(0, 6);
-  side(card('Top choice with White', hbars(top(0)), 'GMs who play it most'), card('Top choice with Black', hbars(top(1)), 'GMs who play it most'));
+  const bands = [['<2600', 0, 2600], ['2600', 2600, 2650], ['2650', 2650, 2700], ['2700', 2700, 2750], ['2750+', 2750, 9999]];
+  side(
+    card('Top choice with White', hbars(top(0)), 'GMs who play it most'),
+    card('Top choice with Black', hbars(top(1)), 'GMs who play it most'),
+    card('Ratings in the pool', columns(bands.map(([k, lo, hi]) => [k, pool.filter(p => p.rating >= lo && p.rating < hi).length])), 'Fifty points to a column'),
+  );
 }
 
 let pool = null;

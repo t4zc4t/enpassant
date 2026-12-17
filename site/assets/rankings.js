@@ -91,8 +91,16 @@ import { bars, card, columns, count, side, stats } from '/assets/frame.js';
     ]);
     const decades = [['70s', 1970], ['80s', 1980], ['90s', 1990], ['00s', 2000], ['10s', 2010]];
     const ages = decades.map(([label, d], i) => [label, born.filter(b => (i ? b >= d : true) && (i < decades.length - 1 ? b < d + 10 : true)).length]);
+    // fifty-point bands down from the top rating
+    const top = Math.floor((rows[0]?.rating || 0) / 50) * 50;
+    const bands = [0, 1, 2].map(i => {
+      const lo = top - 50 * i;
+      return [i ? `${lo}–${lo + 49}` : `${lo}+`, rows.filter(r => r.rating >= lo && (i ? r.rating < lo + 50 : true)).length];
+    });
+    bands.push([`Under ${top - 100}`, rows.filter(r => r.rating < top - 100).length]);
     side(
       card('Nations', bars(feds.slice(0, 8)), `${feds.length} in all`),
+      card('Rating bands', bars(bands.filter(b => b[1]))),
       card('Born in the', columns(ages)),
     );
   }

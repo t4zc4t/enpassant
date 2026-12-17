@@ -191,6 +191,8 @@ function render() {
   body.append(tbl, pager(tbl, { per: 24, key: 'ratings:' + view }));
 }
 
+const BANDS = [['2600+', 2600, 9999], ['2400–2599', 2400, 2600], ['2200–2399', 2200, 2400], ['2000–2199', 2000, 2200], ['Under 2000', 0, 2000]];
+
 // the numbers behind the table on show
 function glance(list, live) {
   const played = list.filter(x => x.p.played);
@@ -208,6 +210,9 @@ function glance(list, live) {
   side(
     card('Up or down', bars([['Gaining', up], ['Level', played.length - up - down], ['Losing', down]], { max: Math.max(1, played.length) }), `${played.length} have played`),
     card('Change in points', columns(bins.map(([k, a, b]) => [k, played.filter(x => x.p.total >= a && x.p.total < b).length]))),
+    card('By event', bars(live.map(e => [e.tour.name.split(' | ')[0], list.filter(x => x.ev === e).length])
+      .filter(r => r[1]).sort((a, b) => b[1] - a[1]).slice(0, 5)), 'Players in each'),
+    card('Ratings in play', bars(BANDS.map(([k, a, b]) => [k, list.filter(x => x.p.rating >= a && x.p.rating < b).length]).filter(r => r[1]))),
   );
 }
 
