@@ -68,9 +68,9 @@ function ladder(pool) {
     line.append(el('span', 'pts', best[state.tc]));
     const d = gain(best);
     if (d) line.append(el('span', d > 0 ? 'pd-up' : 'pd-down', ` ${d > 0 ? '+' : ''}${d}`));
-    // the next two born that year, so each age reads as a small race
+    // the next three born that year, so each age reads as a small race
     const next = el('span', 'pd-next');
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const p = rest[i];
       const r = el('span', p ? '' : 'none');
       r.append(el('b', null, p ? p.name : '–'), el('span', 'mono', p ? p[state.tc] : ''));
@@ -184,7 +184,7 @@ function glance(pool) {
   side(
     card('Players by age', columns(GROUPS.map(g => [String(g), pool.filter(p => age(p) <= g && age(p) > g - 2).length])), 'Two years to a column'),
     card('Nations', bars(feds.slice(0, 6)), `${feds.length} in all`),
-    card('Titles', bars(count(pool, p => p.title).slice(0, 5))),
+    card('Titles', bars(count(pool, p => p.title).slice(0, 7))),
   );
 }
 

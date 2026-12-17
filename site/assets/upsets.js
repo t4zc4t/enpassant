@@ -53,20 +53,17 @@ function render(all, events) {
     };
     tr.append(who(wT, wName, wId, wR), who(lT, lName, lId, lR));
     const ev = el('td', 'two up-ev');
-    const evName = el('span', 'two-a', eventShort(g.ev.name));
+    // the event name opens the game
+    const evName = el('a', 'two-a text-link', eventShort(g.ev.name));
+    evName.href = gameHref(g);
     evName.title = g.ev.name;
     ev.append(evName, el('span', 'two-b mono', `${fmtDate(g.d)} · ${moves(g)} moves`));
     tr.append(ev);
-    const c = el('td', 'num');
-    const a = el('a', 'text-link', 'Game');
-    a.href = gameHref(g);
-    c.append(a);
-    tr.append(c);
     return tr;
   });
-  const box = table([['Gap', true], ['Winner'], ['Beat'], ['Event'], ['', true]], trs, 'rank up-table');
+  const box = table([['Gap', true], ['Winner'], ['Beat'], ['Game']], trs, 'rank up-table');
   box.classList.add('spoil');
-  out.replaceChildren(box, pager(box, { per: 18 }));
+  out.replaceChildren(box, pager(box, { per: 16 }));
 }
 
 // the numbers behind the upsets on show
@@ -84,7 +81,7 @@ function glance(rows) {
   const bins = [['100', 100, 200], ['200', 200, 300], ['300', 300, 400], ['400', 400, 500], ['500+', 500, 1e9]];
   side(
     card('Gap in points', columns(bins.map(([k, a, b]) => [k, rows.filter(r => r.gap >= a && r.gap < b).length]))),
-    card('By time control', bars(Object.entries(TC).map(([tc, label]) => [label, rows.filter(r => r.g.ev.tc === tc).length]))),
+    card('By time control', bars(Object.entries(TC).map(([tc, label]) => [label, rows.filter(r => r.g.ev.tc === tc).length]).filter(r => r[1]))),
   );
 }
 
