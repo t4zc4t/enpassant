@@ -222,7 +222,7 @@ function glance() {
     { k: 'Game length', v: Math.round(length), s: 'Moves, on average' },
   ]);
   const top = c => count(pool, p => { const f = favourites(p.prof, c, 1)[0]; return f ? GROUPS[f[1]][2] : null; }).slice(0, 6);
-  const bands = [['<2450', 0, 2450], ['2450', 2450, 2500], ['2500', 2500, 2550], ['2550', 2550, 2600], ['2600', 2600, 2650], ['2650+', 2650, 9999]];
+  const bands = [['<2500', 0, 2500], ['2500', 2500, 2550], ['2550', 2550, 2600], ['2600', 2600, 2650], ['2650', 2650, 2700], ['2700+', 2700, 9999]];
   side(
     card('Top choice with White', hbars(top(0)), 'GMs who play it most'),
     card('Top choice with Black', hbars(top(1)), 'GMs who play it most'),
