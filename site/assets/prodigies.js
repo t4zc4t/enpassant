@@ -9,7 +9,7 @@ const bar = page.querySelector('.data-bar');
 const out = page.querySelector('.data-out');
 const GROUPS = [8, 10, 12, 14, 16, 18, 20];
 const SHOW = 100;
-const CLIMB = 10;
+const CLIMB = 24;
 const YOUNGEST = 5;
 const TCS = Object.keys(TC);
 const LISTS = [['open', 'Everyone'], ['girls', 'Girls'], ['india', 'India']];
@@ -96,7 +96,10 @@ function climbers(pool) {
     tr.append(td('pos mono', i + 1), nameTd(p), td('fed mono', p.fed), td('num mono dim', age(p)), td('num mono pts', p[state.tc]), gainTd(p));
     return tr;
   });
-  return table([['#'], ['Player'], ['Fed'], ['Age', true], ['Rating', true], ['Gain', true]], trs, 'rank pd-table');
+  const t = table([['#'], ['Player'], ['Fed'], ['Age', true], ['Rating', true], ['Gain', true]], trs, 'rank pd-table');
+  const box = el('div', 'pd-climb');
+  box.append(t, pager(t, { per: 8 }));
+  return box;
 }
 
 function youngest(pool) {
@@ -124,7 +127,7 @@ function groupPane(pool) {
   const fill = () => {
     shown.forEach(x => x.remove());
     const t = groupTable(pool);
-    shown = t.classList.contains('table-box') ? [t, pager(t, { per: 12 })] : [t];
+    shown = t.classList.contains('table-box') ? [t, pager(t, { per: 8 })] : [t];
     pane.append(...shown);
   };
   chips(pick, GROUPS.map(g => [g, `U${g}`]), state.under, v => {
