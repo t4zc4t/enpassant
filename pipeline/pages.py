@@ -294,9 +294,8 @@ FOOTER_TOP = """
 
 
 def footer(*scripts):
-    # live.js is a module so it can import the chess rules
-    module = ' type="module"'
-    tags = "".join(f'<script{"" if s == "rankings.js" else module} src="/assets/{s}"></script>\n' for s in scripts)
+    # every page script is a module so they can share helpers
+    tags = "".join(f'<script type="module" src="/assets/{s}"></script>\n' for s in scripts)
     return FOOTER_TOP + tags + "</body>\n</html>\n"
 
 
@@ -365,6 +364,16 @@ def hub_upsets(games):
     return "\n".join(rows) or '        <p class="label">No upsets saved yet this month</p>'
 
 
+def rising_list():
+    path = SITE / "data" / "prodigies.json"
+    if not path.exists():
+        return []
+    d = json.loads(path.read_text(encoding="utf-8"))
+    young = [p for p in d["players"] if p.get("born") and d["year"] - p["born"] <= 20 and p.get("standard")]
+    young.sort(key=lambda p: -p["standard"])
+    return young[:3]
+
+
 def hub_rising():
     path = SITE / "data" / "prodigies.json"
     if not path.exists():
@@ -381,38 +390,59 @@ def hub_rising():
     return "\n".join(rows)
 
 
-def mini_table(rows, label):
-    body = "\n".join(
-        f'<tr><td class="pos mono">{r["rank"]}</td><td class="who"><span class="ttl">{esc(r["title"] or "")}</span>'
-        f'<a class="dlink" href="/players?id={r["id"]}">{esc(r["name"])}</a></td><td class="num mono pts">{r["rating"]}</td></tr>'
-        for r in rows)
-    return f"""      <div class="table-box">
-        <table class="short hub-table" aria-label="{esc(label)}">
-          <tbody>
-{body}
-          </tbody>
-        </table>
-      </div>"""
+# opening families by ECO range, the same ones the GM match uses
+GROUPS = [
+    ("A00", "A09", "Réti and flank openings"), ("A10", "A39", "English"), ("A40", "A79", "1.d4 sidelines and Benoni"),
+    ("A80", "A99", "Dutch"), ("B00", "B19", "Caro-Kann and 1.e4 sidelines"), ("B20", "B99", "Sicilian"),
+    ("C00", "C19", "French"), ("C20", "C99", "1.e4 e5"), ("D00", "D05", "Queen's pawn and London"),
+    ("D06", "D69", "Queen's Gambit"), ("D70", "D99", "Grünfeld"), ("E00", "E59", "Catalan and Nimzo-Indian"),
+    ("E60", "E99", "King's Indian"),
+]
+
+
+def family(eco):
+    if not eco or len(eco) != 3 or eco[0] not in "ABCDE" or not eco[1:].isdigit():
+        return None
+    return next((name for a, b, name in GROUPS if a <= eco <= b), None)
+
+
+def hub_pool(games, skip):
+    """two GMs from the match pool, none already on the homepage"""
+    cards = {}
+    path = SITE / "data" / "players.json"
+    if path.exists():
+        cards = {p["id"]: p for p in json.loads(path.read_text(encoding="utf-8"))["players"]}
+    by = {}
+    for g in games:
+        for pid, name, title, rating in ((g["wi"], g["w"], g["wt"], g["we"]), (g["bi"], g["b"], g["bt"], g["be"])):
+            if not pid or title != "GM":
+                continue
+            p = by.setdefault(pid, {"name": first_last(name), "rating": rating or 0, "n": 0, "fam": {}})
+            p["n"] += 1
+            f = family(g.get("eco"))
+            if f:
+                p["fam"][f] = p["fam"].get(f, 0) + 1
+    pool = [(pid, p) for pid, p in by.items() if p["n"] >= 12 and pid not in skip and p["fam"]]
+    pool.sort(key=lambda x: -x[1]["n"])
+    rows = []
+    for pid, p in pool[:2]:
+        card = cards.get(pid, {})
+        fav = max(p["fam"].items(), key=lambda x: x[1])
+        rows.append(f"""        <a class="hub-row" href="/players?id={pid}">
+          <span class="hub-big mono">{round(100 * fav[1] / p['n'])}%</span>
+          <span class="hub-what"><b>{esc(card.get('name') or p['name'])}</b>{esc(fav[0])}<small>{p['n']} games in the pool</small></span>
+        </a>""")
+    return "\n".join(rows)
 
 
 def hub(data):
     games = games_data()
-    ranks = ""
+    skip = {p["id"] for p in rising_list()}
+    for _, g, _ in upsets_now(games):
+        skip |= {g["wi"], g["bi"]}
     if data:
         std = data["lists"]["standard"]
-        ranks = f"""  <section class="wrap block hub-ranks" aria-labelledby="ranks-head">
-    <div class="block-head"><h2 id="ranks-head">Rankings</h2><a class="text-link" href="/rankings">Full rankings</a></div>
-    <p class="label intro">Standard, FIDE rating list, {esc(data['period'])}</p>
-    <div class="hub-two">
-      <div><h3 class="hub-sub">World</h3>
-{mini_table(std['open'][:5], 'World top 5')}
-      </div>
-      <div><h3 class="hub-sub">India</h3>
-{mini_table(std['india'][:5], 'India top 5')}
-      </div>
-    </div>
-  </section>
-"""
+        skip |= {r["id"] for r in std["open"][:5] + std["india"][:5]}
     return f"""  <section class="wrap block live-now" id="live-now" aria-labelledby="live-now-head" hidden>
     <div class="block-head"><h2 id="live-now-head">On now</h2><a class="text-link" href="/live">Every live board</a></div>
     <div class="ln-list"></div>
@@ -435,10 +465,11 @@ def hub(data):
           <input class="find-input" type="search" name="user" placeholder="Lichess username" aria-label="Lichess username" autocomplete="off" spellcheck="false">
           <button class="btn btn-solid" type="submit">Find out</button>
         </form>
+{hub_pool(games, skip)}
       </div>
     </div>
   </section>
-{ranks}"""
+"""
 
 
 def home(data=None):
@@ -481,8 +512,9 @@ def live_page():
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
+    <div class="stats" aria-label="At a glance"></div>
   </section>
-{live_block(12, None, False)}
+{live_block(15, None, False)}
 </main>
 """
     return head(f"{p['title']} · {NAME}", p["desc"], "/live") + header("live") + body + footer("live.js")
@@ -502,8 +534,11 @@ def rankings(data):
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
+    <div class="stats" aria-label="At a glance"></div>
   </section>
   <section class="wrap block">
+    <div class="split">
+      <div class="split-main">
     <div class="rank-bar">
       <div class="seg" role="group" aria-label="Time control">{controls}</div>
       <div class="chips" role="group" aria-label="Which list">{lists}</div>
@@ -517,7 +552,9 @@ def rankings(data):
         </tbody>
       </table>
     </div>
-    <p class="label fine">Games is the number of rated games in the last rating period. Juniors are players turning 20 or younger this year. Who moved up or down shows from the next monthly list on.</p>
+      </div>
+      <aside class="split-side" aria-label="In numbers"></aside>
+    </div>
   </section>
 </main>
 """
@@ -545,11 +582,17 @@ def data_page(slug):
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
     <p class="lede"></p>
+    <div class="stats" aria-label="At a glance"></div>
   </section>
   <section class="wrap block data-page" id="{slug}">
-    <div class="data-bar"></div>
-    <p class="label data-note">Loading…</p>
-    <div class="data-out"></div>
+    <div class="split">
+      <div class="split-main">
+        <div class="data-bar"></div>
+        <p class="label data-note">Loading…</p>
+        <div class="data-out"></div>
+      </div>
+      <aside class="split-side" aria-label="In numbers"></aside>
+    </div>
   </section>
 </main>
 """

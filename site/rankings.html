@@ -54,8 +54,11 @@
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">Rankings</h1>
+    <div class="stats" aria-label="At a glance"></div>
   </section>
   <section class="wrap block">
+    <div class="split">
+      <div class="split-main">
     <div class="rank-bar">
       <div class="seg" role="group" aria-label="Time control"><button type="button" class="seg-btn on" aria-pressed="true" data-tc="standard">Standard</button><button type="button" class="seg-btn" aria-pressed="false" data-tc="rapid">Rapid</button><button type="button" class="seg-btn" aria-pressed="false" data-tc="blitz">Blitz</button></div>
       <div class="chips" role="group" aria-label="Which list"><button type="button" class="chip on" aria-pressed="true" data-list="open">Open</button><button type="button" class="chip" aria-pressed="false" data-list="women">Women</button><button type="button" class="chip" aria-pressed="false" data-list="juniors">Juniors</button><button type="button" class="chip" aria-pressed="false" data-list="girls">Girls</button><button type="button" class="chip" aria-pressed="false" data-list="india">India</button></div>
@@ -168,7 +171,9 @@
         </tbody>
       </table>
     </div>
-    <p class="label fine">Games is the number of rated games in the last rating period. Juniors are players turning 20 or younger this year. Who moved up or down shows from the next monthly list on.</p>
+      </div>
+      <aside class="split-side" aria-label="In numbers"></aside>
+    </div>
   </section>
 </main>
 
@@ -178,6 +183,6 @@
     <span>Data from FIDE and Lichess</span>
   </div>
 </footer>
-<script src="/assets/rankings.js"></script>
+<script type="module" src="/assets/rankings.js"></script>
 </body>
 </html>

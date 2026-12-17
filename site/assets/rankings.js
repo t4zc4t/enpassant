@@ -1,4 +1,7 @@
 // switches the rankings table between time controls and lists, data from /data/rankings.json
+import { pager } from '/assets/layout.js';
+import { bars, card, columns, count, side, stats } from '/assets/frame.js';
+
 (function () {
   const body = document.getElementById('rank-body');
   const note = document.getElementById('rank-note');
@@ -55,8 +58,13 @@
       tr.append(el('td', 'num mono dim', r.born || '–'));
       return tr;
     }));
+    const box = body.closest('.table-box');
+    box.nextElementSibling?.classList.contains('pager') && box.nextElementSibling.remove();
+    box.style.minHeight = ''; delete box.dataset.fixed;
+    box.after(pager(box, { per: 24, key: 'rank:' + state.control + state.list }));
     note.textContent = CONTROL_NAMES[state.control] + ' · ' + LIST_NAMES[state.list] +
       ' · FIDE list, ' + data.period;
+    glance(rows);
     document.querySelectorAll('[data-tc]').forEach(b => {
       const on = b.dataset.tc === state.control;
       b.classList.toggle('on', on);
@@ -67,6 +75,34 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on);
     });
+  }
+
+  // the numbers behind the list on show
+  function glance(rows) {
+    const avg = list => list.length ? Math.round(list.reduce((s, r) => s + r.rating, 0) / list.length) : '–';
+    const feds = count(rows, r => r.fed);
+    const young = rows.filter(r => r.born >= 2000).length;
+    const born = rows.map(r => r.born).filter(Boolean);
+    stats([
+      { k: 'Average', v: avg(rows), s: `Top ${rows.length}` },
+      { k: 'Top 10 average', v: avg(rows.slice(0, 10)), s: `${rows[0]?.rating - rows[rows.length - 1]?.rating || 0} points first to last` },
+      { k: 'Nations', v: feds.length, s: `${feds[0]?.[1] || 0} from the biggest` },
+      { k: 'Born 2000 on', v: young, s: born.length ? `Youngest born ${Math.max(...born)}` : '' },
+    ]);
+    const decades = [['70s', 1970], ['80s', 1980], ['90s', 1990], ['00s', 2000], ['10s', 2010]];
+    const ages = decades.map(([label, d], i) => [label, born.filter(b => (i ? b >= d : true) && (i < decades.length - 1 ? b < d + 10 : true)).length]);
+    // fifty-point bands down from the top rating
+    const top = Math.floor((rows[0]?.rating || 0) / 50) * 50;
+    const bands = [0, 1, 2].map(i => {
+      const lo = top - 50 * i;
+      return [i ? `${lo}–${lo + 49}` : `${lo}+`, rows.filter(r => r.rating >= lo && (i ? r.rating < lo + 50 : true)).length];
+    });
+    bands.push([`Under ${top - 100}`, rows.filter(r => r.rating < top - 100).length]);
+    side(
+      card('Nations', bars(feds.slice(0, 8)), `${feds.length} in all`),
+      card('Rating bands', bars(bands.filter(b => b[1]))),
+      card('Born in the', columns(ages)),
+    );
   }
 
   function pick(key, value) {
@@ -84,5 +120,8 @@
   fetch('/data/rankings.json')
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => { data = d; render(); })
-    .catch(() => { note.textContent = "Couldn't load the latest list, showing the standard open list from the last build."; });
+    .catch(() => {
+      const box = body.closest('.table-box');
+      box.after(pager(box, { per: 24 }));
+      note.textContent = "Couldn't load the latest list, showing the standard open list from the last build."; });
 })();

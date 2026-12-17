@@ -83,6 +83,8 @@ The site itself is just the `site/` folder, so any static server works for a loo
 
 FIDE publishes one combined file with every rated player, about 50 MB zipped. FIDE's server doesn't answer GitHub's machines, so a tiny Cloudflare Worker fetches the file and hands it over. A GitHub Action reads it that way once a day, keeps only active players (FIDE leaves inactive players out of its own top lists too) and writes the top 100 for each list. The rating list only changes at the start of the month, so most days the file comes out the same and nothing gets committed. When a new month's list lands, the old ranks are kept so the table can show who moved up or down.
 
+In the table, Games is the number of rated games in the last rating period. Juniors are players turning 20 or younger this year. Who moved up or down shows from the next monthly list on.
+
 ## Data
 
 Ratings come from FIDE's rating lists and games from Lichess broadcasts. Nothing is stored from Chess.com.

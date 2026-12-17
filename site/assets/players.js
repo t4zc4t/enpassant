@@ -1,15 +1,18 @@
 // the players page: find anyone strong, then one player's ratings, form, games and openings
 import { el } from '/assets/board.js';
+import { pager } from '/assets/layout.js';
 import {
   TC, display, eventShort, fmtDate, form, gameHref, gamesOf, loadGames, loadPlayers, moves, nameCell, playerHref,
   playerSearch, pts, table, td,
 } from '/assets/data.js';
+import { bars, card as sideCard, columns, count, side, stack, stats, thousands } from '/assets/frame.js';
 
 const page = document.getElementById('players');
 const note = page.querySelector('.data-note');
 const out = page.querySelector('.data-out');
 const findHost = page.querySelector('.data-bar');
 const RECENT_DAYS = 14;
+const SPREAD = [['<2300', 0, 2300], ['2300', 2300, 2400], ['2400', 2400, 2500], ['2500', 2500, 2600], ['2600', 2600, 2700], ['2700+', 2700, 9999]];
 
 const year = new Date().getUTCFullYear();
 const resultText = s => s === 1 ? 'Won' : s === 0 ? 'Lost' : 'Drew';
@@ -27,13 +30,6 @@ function openings(mine, white) {
     by.set(fam, o);
   }
   return [...by.values()].sort((a, b) => b.games - a.games || b.points - a.points).slice(0, 6);
-}
-
-function tile(label, value, sub) {
-  const t = el('div', 'pl-tile');
-  t.append(el('span', 'label', label), el('span', 'pl-num mono', value ?? '–'));
-  if (sub) t.append(el('span', 'pl-sub', sub));
-  return t;
 }
 
 function card(p, f) {
@@ -58,14 +54,29 @@ function landing(people, games) {
     for (const id of [g.wi, g.bi]) if (id) recent.set(id, (recent.get(id) || 0) + 1);
   }
   const active = [...recent.keys()].map(id => people.byId.get(id)).filter(Boolean)
-    .sort((a, b) => (b.standard || 0) - (a.standard || 0)).slice(0, 24);
+    .sort((a, b) => (b.standard || 0) - (a.standard || 0));
   out.replaceChildren();
+  const list = people.list;
+  const feds = count(list, p => p.fed);
+  const titles = count(list, p => p.title);
+  const n = t => titles.find(x => x[0] === t)?.[1] || 0;
+  stats([
+    { k: 'Players', v: thousands(list.length), s: `FIDE list, ${people.period}` },
+    { k: 'Grandmasters', v: thousands(n('GM')), s: `${thousands(n('IM'))} IMs` },
+    { k: 'Nations', v: feds.length, s: `${feds[0]?.[1] || 0} from the biggest` },
+    { k: 'Playing now', v: thousands(active.length), s: `Last ${RECENT_DAYS} days` },
+  ]);
+  side(
+    sideCard('Nations', bars(feds.slice(0, 8).map(([f, c]) => [f, c, thousands(c)])), `${feds.length} in all`),
+    sideCard('Titles', bars(titles.slice(0, 6).map(([t, c]) => [t, c, thousands(c)]))),
+    sideCard('Rating spread', columns(SPREAD.map(([k, a, b]) => [k, list.filter(p => p.standard >= a && p.standard < b).length])), 'Standard rating'),
+  );
   if (active.length) {
     const head = el('div', 'block-head');
     head.append(el('h2', null, 'Playing in the top events'));
     const grid = el('div', 'pl-grid');
     grid.append(...active.map(p => card(p, form(gamesOf(games, p.id)))));
-    out.append(head, grid);
+    out.append(head, grid, pager(grid, { rows: 9, fill: true }));
   }
   note.textContent = '';
 }
@@ -79,14 +90,14 @@ function profile(p, people, games) {
   document.querySelector('.lede').textContent = bits.join(' · ');
   out.replaceChildren();
 
-  const tiles = el('div', 'pl-tiles');
-  for (const [tc, label] of Object.entries(TC)) {
-    const rank = p.rank?.[tc];
-    tiles.append(tile(label, p[tc], rank ? `World #${rank}` : null));
-  }
   const f = form(mine);
-  if (mine.length) tiles.append(tile('In our games', `${pts(f.points)}/${f.games}`, `+${f.w} =${f.d} −${f.l}${f.perf ? ` · perf ${f.perf}` : ''}`));
-  out.append(tiles);
+  stats([
+    ...Object.entries(TC).map(([tc, label]) => ({ k: label, v: p[tc], s: p.rank?.[tc] ? `World #${p.rank[tc]}` : '' })),
+    { k: 'In our games', v: mine.length ? `${pts(f.points)}/${f.games}` : '–', s: mine.length ? `+${f.w} =${f.d} −${f.l}${f.perf ? ` · perf ${f.perf}` : ''}` : '' },
+  ]);
+  const colour = w => { const g = mine.filter(x => x.white === w); return g.length ? Math.round(100 * g.reduce((t, x) => t + x.score, 0) / g.length) : 0; };
+  side(mine.length ? sideCard('Results', stack([['Won', f.w, 's-a'], ['Drew', f.d, 's-b'], ['Lost', f.l, 's-c']]), `${f.games} games`) : null,
+    mine.length ? sideCard('Score by colour', bars([['White', colour(true), colour(true) + '%'], ['Black', colour(false), colour(false) + '%']], { max: 100 })) : null);
 
   const links = el('div', 'cta pl-links');
   const cmp = el('a', 'btn', 'Compare');
@@ -122,7 +133,7 @@ function profile(p, people, games) {
   out.append(h1, ops);
 
   // games
-  const trs = mine.slice(0, 30).map(x => {
+  const trs = mine.map(x => {
     const tr = el('tr');
     tr.append(td('mono dim', fmtDate(x.g.d)));
     const r = el('td', 'mono spoil ' + resultCls(x.score), resultText(x.score));
@@ -142,8 +153,8 @@ function profile(p, people, games) {
   });
   const h2 = el('div', 'block-head');
   h2.append(el('h2', null, 'Games'));
-  out.append(h2, table([['Date'], ['Result'], ['Colour'], ['Opponent'], ['Event'], ['Moves', true], ['', true]], trs, 'rank pl-games'));
-  if (mine.length > 30) out.append(el('p', 'label fine', `Latest 30 of ${mine.length}`));
+  const tbl = table([['Date'], ['Result'], ['Colour'], ['Opponent'], ['Event'], ['Moves', true], ['', true]], trs, 'rank pl-games');
+  out.append(h2, tbl, pager(tbl, { per: 10 }));
   note.textContent = '';
 }
 

@@ -1,6 +1,8 @@
 // the events page: current top events, then standings and win chances for one of them
 import { API, el, get, sleep, human, gameLink, nice, untilText } from '/assets/board.js';
-import { chips, pts, table, td } from '/assets/data.js';
+import { chips, loadGames, pts, table, td } from '/assets/data.js';
+import { bars, card, columns, count, side, stack, stats } from '/assets/frame.js';
+import { fillRows, pager } from '/assets/layout.js';
 import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
 
 const page = document.getElementById('events');
@@ -15,20 +17,26 @@ const TC_NAME = { standard: 'Classical', rapid: 'Rapid', blitz: 'Blitz' };
 
 // ---------- the list of events ----------
 
-function eventCard(b, upcoming) {
+function eventCard(b, upcoming, done) {
   const t = b.tour;
   const a = el('a', 'ev-card');
   a.href = `/events?id=${t.id}`;
   const top = el('div', 'ev-top');
   if (b.round?.ongoing) top.append(el('span', 'tag live', 'Live'));
   else if (upcoming) top.append(el('span', 'tag', 'Soon'));
+  else if (done) top.append(el('span', 'tag', 'Done'));
   if (t.info?.fideTC) top.append(el('span', 'ev-tc', TC_NAME[t.info.fideTC] || t.info.fideTC));
-  a.append(top, el('h3', 'ev-name', t.name.split(' | ')[0]));
+  // the section name sits on the top line, so every card keeps the same rows
   const sub = t.name.split(' | ')[1];
-  if (sub) a.append(el('p', 'ev-sub', sub));
+  if (sub) top.append(el('span', 'ev-sub', sub));
+  const name = el('h3', 'ev-name', t.name.split(' | ')[0]);
+  name.title = t.name;
+  a.append(top, name);
   const meta = [t.info?.format, t.info?.location, span(t.dates)].filter(Boolean).join(' · ');
-  a.append(el('p', 'ev-meta', meta));
-  if (b.round?.name) a.append(el('p', 'ev-round', (b.round.ongoing ? 'Now: ' : upcoming ? 'Starts with ' : 'Last: ') + b.round.name));
+  const m = el('p', 'ev-meta', meta);
+  m.title = meta;
+  a.append(m);
+  a.append(el('p', 'ev-round', b.round?.name ? (b.round.ongoing ? 'Now: ' : upcoming ? 'Starts with ' : 'Last: ') + b.round.name : ''));
   return a;
 }
 
@@ -37,17 +45,40 @@ async function list() {
   const top = await get(`${API}/broadcast/top`);
   const active = (top.active || []).filter(FOLLOW);
   const soon = (top.upcoming || []).filter(FOLLOW);
+  // finished events fill the rest, so the list keeps the same size on quiet days
+  const past = (top.past?.currentPageResults || []).filter(human);
+  const done = past.filter(FOLLOW);
+  for (const b of past) if (done.length + active.length + soon.length < 16 && !done.includes(b) && (b.tour.tier || 0) >= 3) done.push(b);
   body.replaceChildren();
+  // one list, live first, so nothing hides behind a thin tab
   const grid = el('div', 'ev-grid');
-  grid.append(...active.map(b => eventCard(b, false)));
-  body.append(grid);
-  if (soon.length) {
-    body.append(el('h2', 'ev-h', 'Coming up'));
-    const g2 = el('div', 'ev-grid');
-    g2.append(...soon.map(b => eventCard(b, true)));
-    body.append(g2);
+  grid.append(...active.map(b => eventCard(b, false)), ...soon.map(b => eventCard(b, true)), ...done.map(b => eventCard(b, false, true)));
+  if (grid.childElementCount) {
+    body.append(grid, pager(grid, { rows: 8, fill: true }));
+    fillRows(grid);
   }
   note.textContent = active.length ? '' : 'Nothing on right now';
+  const india = [...active, ...soon, ...done].filter(b => /\bIndia/i.test(b.tour.name)).length;
+  const month = new Date().toISOString().slice(0, 7);
+  const saved = await loadGames().catch(() => ({ games: [] }));
+  const games = saved.games.filter(g => (g.d || '').startsWith(month) && g.p >= 2);
+  const evs = new Set(games.map(g => g.t));
+  const ww = games.filter(g => g.res === '1-0').length, bw = games.filter(g => g.res === '0-1').length;
+  stats([
+    { k: 'Live now', v: active.length, s: `${soon.length} coming up` },
+    { k: 'This month', v: evs.size, s: `Events with ${games.length.toLocaleString('en-GB')} games` },
+    { k: 'Decisive', v: games.length ? Math.round(100 * (ww + bw) / games.length) + '%' : '–', s: 'Games this month' },
+    { k: 'In India', v: india, s: 'In the list' },
+  ]);
+  side(
+    card('Results this month', stack([['White won', ww, 's-a'], ['Drawn', games.length - ww - bw, 's-b'], ['Black won', bw, 's-c']])),
+    card('Games by time control', bars(Object.entries(TC_NAME).map(([tc, label]) => [label, games.filter(g => g.ev.tc === tc).length]).filter(r => r[1]))),
+    card('Games per day', columns(Array.from({ length: 10 }, (_, i) => {
+      const d = new Date(Date.now() - (9 - i) * 86400000).toISOString().slice(0, 10);
+      return [d.slice(8), saved.games.filter(g => g.d === d && g.p >= 2).length];
+    })), 'Last ten days'),
+    card('Where they are', bars(count([...active, ...soon, ...done], b => (b.tour.info?.location || '').split(',').pop().trim()).slice(0, 6)), 'Events in the list'),
+  );
 }
 
 // ---------- one event ----------
@@ -239,6 +270,21 @@ async function one(id) {
   const knockout = /knock|elimin|team|olympiad|league/i.test(t.info?.format || '') || /team/i.test(t.name);
 
   body.replaceChildren();
+  const scored = games.filter(g => g.res);
+  const ww = scored.filter(g => g.res[0] === 1).length, bw = scored.filter(g => g.res[1] === 1).length;
+  const field = [...players.values()].map(p => p.rating).filter(Boolean);
+  const avg = field.length ? Math.round(field.reduce((t, x) => t + x, 0) / field.length) : '–';
+  stats([
+    { k: 'Rounds', v: `${finished.length}/${full.rounds.length}`, s: finished.length === full.rounds.length ? 'All played' : 'Played so far' },
+    { k: 'Players', v: players.size, s: `Average rating ${avg}` },
+    { k: 'Games', v: games.length, s: `${scored.length} finished` },
+    { k: 'Decisive', v: scored.length ? Math.round(100 * (ww + bw) / scored.length) + '%' : '–', s: 'Of finished games' },
+  ]);
+  const bins = [['<2300', 0, 2300], ['2300', 2300, 2400], ['2400', 2400, 2500], ['2500', 2500, 2600], ['2600', 2600, 2700], ['2700+', 2700, 9999]];
+  side(
+    card('Results', stack([['White won', ww, 's-a'], ['Drawn', scored.length - ww - bw, 's-b'], ['Black won', bw, 's-c']]), `${scored.length} games`),
+    card('Field by rating', columns(bins.map(([k, a, b]) => [k, field.filter(x => x >= a && x < b).length]))),
+  );
   const ongoing = full.rounds.find(r => r.ongoing);
   const status = el('p', 'ev-status');
   if (ongoing) status.append(el('span', 'tag live', 'Live'), document.createTextNode(` ${ongoing.name} is on`));
@@ -293,16 +339,9 @@ async function one(id) {
       }
       return tr;
     });
-    const SHORT = 40;
-    const tbl = table(head, trs.slice(0, SHORT), 'rank ev-table');
+    const tbl = table(head, trs, 'rank ev-table');
     tbl.classList.add('spoil');
-    body.append(tbl);
-    if (trs.length > SHORT) {
-      const more = el('button', 'btn ev-more', `Show all ${trs.length}`);
-      more.type = 'button';
-      more.addEventListener('click', () => { tbl.querySelector('tbody').append(...trs.slice(SHORT)); more.remove(); });
-      body.append(more);
-    }
+    body.append(tbl, pager(tbl, { per: 12 }));
     note.textContent = complete ? '' : 'Partial table, top boards only';
   }
 
@@ -311,7 +350,9 @@ async function one(id) {
   const pick = el('div', 'chips ev-rounds');
   body.append(pick);
   const box = el('div', 'ev-games');
-  body.append(box);
+  const roundBox = el('div', 'ev-part');
+  roundBox.append(box);
+  body.append(roundBox);
   const show = ri => {
     const r = rounds[ri];
     box.replaceChildren(...(r.games || []).map(g => {
@@ -323,6 +364,10 @@ async function one(id) {
       return a;
     }));
     if (!(r.games || []).length) box.append(el('p', 'label', 'No pairings yet'));
+    box.style.minHeight = ''; delete box.dataset.fixed;
+    const old = roundBox.querySelector('.pager');
+    if (old) { old.stop(); old.remove(); }
+    roundBox.append(pager(box, { rows: 5, fill: true }));
   };
   if (rounds.length) {
     const current = rounds.findIndex(r => r.round.ongoing);

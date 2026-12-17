@@ -1,6 +1,8 @@
 // live ratings: every player in the events on now, with what each finished round did to their FIDE rating
 import { API, el, get, sleep, human, nice } from '/assets/board.js';
 import { chips, table, td, setParam } from '/assets/data.js';
+import { pager } from '/assets/layout.js';
+import { bars, card, columns, side, stats } from '/assets/frame.js';
 import { playerGames, settle, births } from '/assets/rating.js';
 
 const page = document.getElementById('ratings');
@@ -13,8 +15,6 @@ const rated = b => !/960|freestyle/i.test(b.tour.name + ' ' + (b.tour.info?.form
 const FOLLOW = b => human(b) && rated(b) && ((b.tour.tier || 0) >= 4 || india(b));
 const started = b => b.round?.ongoing || b.round?.finished || b.roundToLink?.finished;
 const POLL = 30000;
-const SHORT = 50;
-let showAll = false;
 const VIEWS = [['all', 'All'], ['india', 'India']];
 
 let view = new URLSearchParams(location.search).get('view') === 'india' ? 'india' : 'all';
@@ -166,11 +166,12 @@ function render() {
       const next = tr.nextElementSibling;
       if (next?.classList.contains('lr-more')) { next.remove(); tr.classList.remove('on'); opened.delete(key); return; }
       opened.add(key);
-      const more = el('tr', 'lr-more');
+      const more = el('tr', 'lr-more pg-tail');
       const cell = el('td');
       cell.colSpan = head.length;
       cell.append(rounds(p, ev));
       more.append(cell);
+      more.classList.toggle('extra', tr.classList.contains('extra'));
       tr.after(more);
       tr.classList.add('on');
     };
@@ -180,22 +181,39 @@ function render() {
     if (opened.has(key)) queueMicrotask(open);
   }
   const people = list.length;
-  const stats = el('p', 'label lr-stats');
-  stats.textContent = `${live.length} event${live.length === 1 ? '' : 's'} · ${people} player${people === 1 ? '' : 's'}`;
-  body.append(stats);
+  glance(list, live);
   if (!people) {
     body.append(el('p', 'label', view === 'india' ? 'No Indian players in the events on now' : 'Nothing on right now'));
     return;
   }
-  const tbl = table(head, showAll ? trs : trs.slice(0, SHORT), 'rank lr-table');
+  const tbl = table(head, trs, 'rank lr-table');
   tbl.classList.add('spoil');
-  body.append(tbl);
-  if (!showAll && trs.length > SHORT) {
-    const more = el('button', 'btn ev-more', `Show all ${trs.length}`);
-    more.type = 'button';
-    more.addEventListener('click', () => { showAll = true; tbl.querySelector('tbody').append(...trs.slice(SHORT)); more.remove(); });
-    body.append(more);
-  }
+  body.append(tbl, pager(tbl, { per: 24, key: 'ratings:' + view }));
+}
+
+const BANDS = [['2600+', 2600, 9999], ['2400–2599', 2400, 2600], ['2200–2399', 2200, 2400], ['2000–2199', 2000, 2200], ['Under 2000', 0, 2000]];
+
+// the numbers behind the table on show
+function glance(list, live) {
+  const played = list.filter(x => x.p.played);
+  const up = played.filter(x => x.p.total > 0.05).length;
+  const down = played.filter(x => x.p.total < -0.05).length;
+  const best = played.reduce((m, x) => Math.max(m, x.p.total), 0);
+  const worst = played.reduce((m, x) => Math.min(m, x.p.total), 0);
+  stats([
+    { k: 'Events', v: live.length, s: `${live.filter(e => e.ongoing).length} playing now` },
+    { k: 'Players', v: list.length, s: view === 'india' ? 'From India' : 'With a FIDE rating' },
+    { k: 'Biggest gain', v: best > 0.05 ? fmt(best) : '–', s: 'Points so far' },
+    { k: 'Biggest drop', v: worst < -0.05 ? fmt(worst) : '–', s: 'Points so far' },
+  ]);
+  const bins = [['−10', -1e9, -10], ['−5', -10, -5], ['−1', -5, -1], ['0', -1, 1], ['+1', 1, 5], ['+5', 5, 10], ['+10', 10, 1e9]];
+  side(
+    card('Up or down', bars([['Gaining', up], ['Level', played.length - up - down], ['Losing', down]], { max: Math.max(1, played.length) }), `${played.length} have played`),
+    card('Change in points', columns(bins.map(([k, a, b]) => [k, played.filter(x => x.p.total >= a && x.p.total < b).length]))),
+    card('By event', bars(live.map(e => [e.tour.name.split(' | ')[0], list.filter(x => x.ev === e).length])
+      .filter(r => r[1]).sort((a, b) => b[1] - a[1]).slice(0, 5)), 'Players in each'),
+    card('Ratings in play', bars(BANDS.map(([k, a, b]) => [k, list.filter(x => x.p.rating >= a && x.p.rating < b).length]).filter(r => r[1]))),
+  );
 }
 
 async function start() {

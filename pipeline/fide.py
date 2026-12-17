@@ -196,7 +196,7 @@ def write(data, period, previous=None):
     label = period.strftime("%B %Y")
     old = previous or {}
     if old.get("period") and old["period"] != label:
-        before = {c: {l: {r["id"]: r["rank"] for r in rows} for l, rows in lists.items()}
+        before = {c: {l: {str(r["id"]): r["rank"] for r in rows} for l, rows in lists.items()}
                   for c, lists in old["lists"].items()}
         prev_period = old["period"]
     else:
@@ -206,7 +206,7 @@ def write(data, period, previous=None):
         for name, rows in lists.items():
             ranks = before.get(control, {}).get(name, {})
             for r in rows:
-                was = ranks.get(r["id"]) if ranks else None
+                was = ranks.get(str(r["id"])) if ranks else None
                 r["was"] = was if was is not None else (None if not ranks else 0)
     out = {"period": label, "previousPeriod": prev_period, "lists": data,
            "before": before, "source": "FIDE rating list"}

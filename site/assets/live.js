@@ -2,6 +2,8 @@
 import { API, Board, START, el, nice, short, human, eventName, get, gameLink, fmtClock, untilText, ratingChange } from '/assets/board.js';
 import { births } from '/assets/rating.js';
 import { Viewer, readGame } from '/assets/viewer.js';
+import { fillRows, pager } from '/assets/layout.js';
+import { stats } from '/assets/frame.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
 
 // birth years for junior K, loaded only once a finished game needs them
@@ -63,6 +65,14 @@ async function startStage(top) {
         const r = await get(`${B}/-/-/${big.round.id}`);
         const g = r.games.find(x => x.id === gid);
         if (g && g.status === '*') S.viewer.setThink(g.thinkTime);
+        // before the first move, the rest of the round fills the move list
+        S.viewer.setWaiting(r.games.filter(x => x.id !== gid).slice(0, 12).map((x, i) => {
+          const [w, b] = x.players || [{}, {}];
+          const li = el('li', 'vw-pair');
+          li.append(el('span', 'vw-no', `${i + 2}.`), el('span', 'vw-pw', nice(w.name)), el('span', 'mono dim', w.rating || ''),
+            el('span', 'vw-pb', nice(b.name)), el('span', 'mono dim', b.rating || ''));
+          return li;
+        }));
       } catch (e) { /* the clock just counts from now */ }
     };
     thinkTime();
@@ -242,6 +252,14 @@ async function pullGrid() {
   G.fetchedAt = Date.now();
 }
 
+// a few boards that fit side by side share one full row instead of leaving a lone card
+function fitCols(box) {
+  const n = G.count || 0;
+  const fit = Math.floor((box.clientWidth + 18) / 228);
+  const want = n > 1 && n <= fit ? `repeat(${n}, minmax(0, 1fr))` : '';
+  if (box.style.gridTemplateColumns !== want) box.style.gridTemplateColumns = want;
+}
+
 function drawGrid() {
   const max = Number(grid.dataset.boards || 3);
   const list = [...G.games.values()].sort((a, b) =>
@@ -254,12 +272,36 @@ function drawGrid() {
     fillCard(card, g);
     return card.el;
   });
-  grid.querySelector('.live-grid').replaceChildren(...nodes);
+  const box = grid.querySelector('.live-grid');
+  box.replaceChildren(...nodes);
+  if (max > 3) {
+    G.count = nodes.length;
+    fitCols(box);
+    if (!G.fit) { G.fit = new ResizeObserver(() => fitCols(box)); G.fit.observe(box); }
+    if (!G.pager) { G.pager = pager(box, { rows: 3, fill: true }); box.after(G.pager); }
+    G.pager.refresh();
+    glance();
+  } else fillRows(box);
   const n = [...G.games.values()].filter(g => g.status === '*').length;
   grid.querySelector('.live-note').textContent = !list.length
     ? 'No other top games on right now.'
     : (n ? `${n} ${n === 1 ? 'game' : 'games'} in play right now` : "Today's finished games") + (max <= 3 ? '. Click any board to open the game.' : '');
   grid.classList.add('ready');
+}
+
+// the numbers behind the boards on the live page
+function glance() {
+  const all = [...G.games.values()];
+  const on = all.filter(g => g.status === '*');
+  const ratings = all.flatMap(g => (g.players || []).map(p => p.rating)).filter(Boolean);
+  const boardAvg = g => { const r = (g.players || []).map(p => p.rating).filter(Boolean); return r.length === 2 ? (r[0] + r[1]) / 2 : 0; };
+  const top = all.reduce((m, g) => Math.max(m, boardAvg(g)), 0);
+  stats([
+    { k: 'In play', v: on.length, s: `${all.length - on.length} finished today` },
+    { k: 'Events', v: G.rounds.length, s: 'With a round on' },
+    { k: 'Average rating', v: ratings.length ? Math.round(ratings.reduce((t, x) => t + x, 0) / ratings.length) : '–', s: `${ratings.length} players` },
+    { k: 'Top board', v: top ? Math.round(top) : '–', s: 'Average of the pair' },
+  ]);
 }
 
 function pickRounds(top) {

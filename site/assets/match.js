@@ -1,6 +1,8 @@
 // which top player's openings and habits are closest to a Lichess player's
 import { el } from '/assets/board.js';
-import { display, loadGames, loadPlayers, playerHref, setParam } from '/assets/data.js';
+import { display, loadGames, loadPlayers, playerHref, setParam, table, td } from '/assets/data.js';
+import { fillRows, pager, tabs } from '/assets/layout.js';
+import { bars as hbars, card, columns, count, side, stats } from '/assets/frame.js';
 
 const page = document.getElementById('match');
 const note = page.querySelector('.data-note');
@@ -166,10 +168,13 @@ function result(user, mine, ranked) {
   }
   out.append(hero);
 
-  const cols = el('div', 'mt-cols');
-  cols.append(bars(`${user} with White`, mine, 0), bars(`${best.p.name} with White`, best.p.prof, 0),
-    bars(`${user} with Black`, mine, 1), bars(`${best.p.name} with Black`, best.p.prof, 1));
-  out.append(cols);
+  // one card, a tab per colour, so each name shows once
+  const side = c => {
+    const cols = el('div', 'mt-cols');
+    cols.append(bars('You', mine, c), bars('GM', best.p.prof, c));
+    return cols;
+  };
+  out.append(tabs([['With White', side(0)], ['With Black', side(1)]], { key: 'match' }));
 
   const head = el('div', 'block-head');
   head.append(el('h2', null, 'Also close'));
@@ -181,21 +186,66 @@ function result(user, mine, ranked) {
     list.append(a);
   }
   out.append(head, list);
+  fillRows(list);
   note.textContent = `${mine.games} games · ${ranked.length} GMs`;
 }
 
+// before a search, the GMs we match against, so the page is never empty
+function poolView() {
+  const fav = (p, c) => { const f = favourites(p.prof, c, 1)[0]; return f ? GROUPS[f[1]][2] : '–'; };
+  const rows = [...pool].sort((a, b) => b.rating - a.rating).map(p => {
+    const tr = el('tr');
+    const who = el('td', 'who');
+    const a = el('a', 'dlink', p.name);
+    a.href = playerHref(p.id);
+    who.append(el('span', 'ttl', 'GM'), a);
+    tr.append(who, td('num mono pts', p.rating || '–'), td('dim', fav(p, 0)), td('dim', fav(p, 1)), td('num mono dim', p.list.length));
+    return tr;
+  });
+  const head = el('div', 'block-head');
+  head.append(el('h2', null, 'The GM pool'));
+  const tbl = table([['GM'], ['Rating', true], ['With White'], ['With Black'], ['Games', true]], rows, 'mt-pool');
+  out.replaceChildren(head, tbl, pager(tbl, { per: 22 }));
+  note.textContent = '';
+  glance();
+}
+
+// the numbers behind the pool
+function glance() {
+  const games = pool.reduce((t, p) => t + p.list.length, 0);
+  const decisive = pool.reduce((t, p) => t + p.prof.decisive, 0) / (pool.length || 1);
+  const length = pool.reduce((t, p) => t + p.prof.length, 0) / (pool.length || 1);
+  stats([
+    { k: 'GMs in the pool', v: pool.length, s: `${MIN_GM_GAMES}+ games each` },
+    { k: 'Their games', v: games.toLocaleString('en-GB'), s: 'Read for openings' },
+    { k: 'Decisive', v: Math.round(100 * decisive) + '%', s: 'Average share' },
+    { k: 'Game length', v: Math.round(length), s: 'Moves, on average' },
+  ]);
+  const top = c => count(pool, p => { const f = favourites(p.prof, c, 1)[0]; return f ? GROUPS[f[1]][2] : null; }).slice(0, 6);
+  const bands = [['<2500', 0, 2500], ['2500', 2500, 2550], ['2550', 2550, 2600], ['2600', 2600, 2650], ['2650', 2650, 2700], ['2700+', 2700, 9999]];
+  side(
+    card('Top choice with White', hbars(top(0)), 'GMs who play it most'),
+    card('Top choice with Black', hbars(top(1)), 'GMs who play it most'),
+    card('Ratings in the pool', columns(bands.map(([k, lo, hi]) => [k, pool.filter(p => p.rating >= lo && p.rating < hi).length])), 'Fifty points to a column'),
+  );
+}
+
 let pool = null;
+const loadPool = async () => {
+  if (!pool) {
+    const [{ games }, people] = await Promise.all([loadGames(), loadPlayers()]);
+    pool = topPlayers(games, people);
+  }
+  return pool;
+};
+
 async function run(user) {
   user = user.trim();
   if (!NAME_OK.test(user)) { note.textContent = 'Not a Lichess username'; return; }
   setParam('user', user);
-  out.replaceChildren();
   note.textContent = 'Loading…';
   try {
-    if (!pool) {
-      const [{ games }, people] = await Promise.all([loadGames(), loadPlayers()]);
-      pool = topPlayers(games, people);
-    }
+    await loadPool();
     const games = await lichessGames(user, n => { note.textContent = `Loading… ${n}`; });
     if (games.length < 10) { note.textContent = 'Needs 10+ rated games'; return; }
     const mine = profile(games);
@@ -203,6 +253,7 @@ async function run(user) {
     if (!ranked.length) { note.textContent = 'Not enough games yet'; return; }
     result(user, mine, ranked);
   } catch (e) {
+    if (pool && !out.querySelector('.mt-hero')) poolView();
     note.textContent = e.message === 'missing' ? `No Lichess player called ${user}`
       : e.message === 'busy' ? 'Lichess is busy, try again soon'
         : "Couldn't reach Lichess, try again soon";
@@ -221,6 +272,6 @@ go.type = 'submit';
 form.append(input, go);
 form.addEventListener('submit', e => { e.preventDefault(); run(input.value); });
 bar.append(form);
-note.textContent = '';
 const start = new URLSearchParams(location.search).get('user');
 if (start) { input.value = start; run(start); }
+else loadPool().then(poolView).catch(() => { note.textContent = "Couldn't load, try again soon"; });
