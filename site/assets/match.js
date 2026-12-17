@@ -205,7 +205,7 @@ function poolView() {
   const head = el('div', 'block-head');
   head.append(el('h2', null, 'The GM pool'));
   const tbl = table([['GM'], ['Rating', true], ['With White'], ['With Black'], ['Games', true]], rows, 'mt-pool');
-  out.replaceChildren(head, tbl, pager(tbl, { per: 16 }));
+  out.replaceChildren(head, tbl, pager(tbl, { per: 22 }));
   note.textContent = '';
   glance();
 }

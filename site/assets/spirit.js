@@ -12,7 +12,7 @@ const MIN_GAMES = 5;
 const FULL_DRAW = 60;   // a draw this long (in moves) counts as fully fought
 
 const q = new URLSearchParams(location.search);
-const state = { floor: q.get('floor') || '2600' };
+const state = { floor: q.get('floor') || '2500' };
 
 function tally(games) {
   const by = new Map();
@@ -60,7 +60,6 @@ function render(all) {
     tr.append(td('num mono dim', p.games));
     tr.append(td('num mono', Math.round(p.share * 100) + '%'));
     tr.append(td('num mono dim', p.drawLen ? Math.round(p.drawLen) : '–'));
-    tr.append(td('num mono dim', p.short || '–'));
     const c = el('td', 'num mono pts sp-score');
     c.append(el('span', null, p.score));
     const b = el('span', 'odds-bar');
@@ -69,8 +68,8 @@ function render(all) {
     tr.append(c);
     return tr;
   });
-  const tbl = table([['#'], ['Player'], ['Rating', true], ['Games', true], ['Decisive', true], ['Draw length', true], ['Under 30', true], ['Spirit', true]], trs, 'rank sp-table');
-  out.replaceChildren(tbl, pager(tbl, { per: 18 }));
+  const tbl = table([['#'], ['Player'], ['Rating', true], ['Games', true], ['Decisive', true], ['Draw length', true], ['Spirit', true]], trs, 'rank sp-table');
+  out.replaceChildren(tbl, pager(tbl, { per: 24 }));
 }
 
 // the numbers behind the table on show

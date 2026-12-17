@@ -447,12 +447,11 @@ td.odds, td.sp-score { position: relative; min-width: 120px; }
 /* events */
 .ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .ev-grid { container-type: inline-size; }
-@container (max-width: 575px) { .ev-grid .ev-name { min-height: 0; } }
 .ev-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; color: inherit; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: inset 3px 0 0 var(--blood); transition: border-color .2s, transform .2s; }
 .ev-card:hover { border-color: var(--pink); transform: translateY(-2px); }
 .ev-top { display: flex; align-items: center; gap: 8px; min-height: 20px; }
 .ev-tc { font-size: 12px; font-weight: 700; color: var(--cyan); letter-spacing: .04em; text-transform: uppercase; }
-.ev-name { margin: 0; font-size: 19px; line-height: 1.25; min-height: 2.5em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ev-name { margin: 0; font-size: 19px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-card:hover .ev-name { color: var(--pink); }
 .ev-sub { margin-left: auto; min-width: 0; font-size: 13px; font-weight: 700; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-meta, .ev-round { margin: 0; min-height: 1.4em; line-height: 1.4; font-size: 13px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -503,7 +502,7 @@ td.odds, td.sp-score { position: relative; min-width: 120px; }
 .cmp-pick { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; }
 .cmp-pick:last-child { box-shadow: inset -3px 0 0 var(--blood); }
 .cmp-pick:first-child { box-shadow: inset 3px 0 0 var(--blood); }
-.cmp-name { font-family: var(--display); font-weight: 800; font-size: clamp(22px, 3vw, 32px); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-name { font-family: var(--display); font-weight: 800; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmp-name:hover { color: var(--pink); }
 .cmp-vs { align-self: center; font-family: var(--display); font-weight: 800; font-size: 24px; color: var(--blood); }
 .cmp-table { min-width: 0; }
@@ -706,7 +705,8 @@ main { flex: 1 0 auto; min-height: 0; }
 .split-main > .data-out { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .split-side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .split-side:empty { display: none; }
-.side-card { flex: 1 1 0; display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 20px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.side-card.grow, .split-side:not(:has(> .grow)) > .side-card:last-child { flex-grow: 1; }
+.side-card { flex: 0 0 auto; display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 20px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .side-h { position: relative; padding-left: 12px; font-family: var(--body); font-size: 15px; font-weight: 700; letter-spacing: .01em; }
 .side-h::before { content: ""; position: absolute; left: 0; top: .2em; bottom: .2em; width: 3px; background: var(--blood); border-radius: 1px; }
 .side-foot { margin: 0; margin-top: auto; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -747,3 +747,19 @@ main { flex: 1 0 auto; min-height: 0; }
   .stat { padding: 12px 14px; }
   .stat-v { font-size: 22px; }
 }
+
+/* two line cells: a name, then a quiet line under it */
+td.two { white-space: nowrap; }
+td.two .two-a { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+td.two .two-b { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--dim); }
+td.two .two-b .ttl { display: inline; min-width: 0; margin: 0 6px 0 0; font-size: 11px; }
+.up-table td.two.up-ev .two-a { font-weight: 400; color: var(--soft); max-width: 200px; }
+.sp-table th, .rank th { white-space: nowrap; }
+/* runners up under each age */
+.pd-next { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+.pd-next span { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.pd-next b { font-weight: 400; color: var(--soft); overflow: hidden; text-overflow: ellipsis; }
+.pd-next span.none { visibility: hidden; }
+/* compare: a player's last games */
+.cmp-res { font-weight: 700; }
+.cmp-side { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 22px; }

@@ -1,7 +1,7 @@
 // the events page: current top events, then standings and win chances for one of them
 import { API, el, get, sleep, human, gameLink, nice, untilText } from '/assets/board.js';
 import { chips, loadGames, pts, table, td } from '/assets/data.js';
-import { bars, card, columns, side, stack, stats } from '/assets/frame.js';
+import { bars, card, columns, count, side, stack, stats } from '/assets/frame.js';
 import { fillRows, pager } from '/assets/layout.js';
 import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
 
@@ -54,7 +54,7 @@ async function list() {
   const grid = el('div', 'ev-grid');
   grid.append(...active.map(b => eventCard(b, false)), ...soon.map(b => eventCard(b, true)), ...done.map(b => eventCard(b, false, true)));
   if (grid.childElementCount) {
-    body.append(grid, pager(grid, { rows: 4, fill: true }));
+    body.append(grid, pager(grid, { rows: 8, fill: true }));
     fillRows(grid);
   }
   note.textContent = active.length ? '' : 'Nothing on right now';
@@ -72,7 +72,12 @@ async function list() {
   ]);
   side(
     card('Results this month', stack([['White won', ww, 's-a'], ['Drawn', games.length - ww - bw, 's-b'], ['Black won', bw, 's-c']])),
-    card('Games by time control', bars(Object.entries(TC_NAME).map(([tc, label]) => [label, games.filter(g => g.ev.tc === tc).length]))),
+    card('Games by time control', bars(Object.entries(TC_NAME).map(([tc, label]) => [label, games.filter(g => g.ev.tc === tc).length]).filter(r => r[1]))),
+    card('Games per day', columns(Array.from({ length: 10 }, (_, i) => {
+      const d = new Date(Date.now() - (9 - i) * 86400000).toISOString().slice(0, 10);
+      return [d.slice(8), saved.games.filter(g => g.d === d && g.p >= 2).length];
+    })), 'Last ten days'),
+    card('Where they are', bars(count([...active, ...soon, ...done], b => (b.tour.info?.location || '').split(',').pop().trim()).slice(0, 6)), 'Events in the list'),
   );
 }
 

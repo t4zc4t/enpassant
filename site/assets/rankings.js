@@ -61,7 +61,7 @@ import { bars, card, columns, count, side, stats } from '/assets/frame.js';
     const box = body.closest('.table-box');
     box.nextElementSibling?.classList.contains('pager') && box.nextElementSibling.remove();
     box.style.minHeight = ''; delete box.dataset.fixed;
-    box.after(pager(box, { per: 20, key: 'rank:' + state.control + state.list }));
+    box.after(pager(box, { per: 24, key: 'rank:' + state.control + state.list }));
     note.textContent = CONTROL_NAMES[state.control] + ' · ' + LIST_NAMES[state.list] +
       ' · FIDE list, ' + data.period;
     glance(rows);
@@ -114,6 +114,6 @@ import { bars, card, columns, count, side, stats } from '/assets/frame.js';
     .then(d => { data = d; render(); })
     .catch(() => {
       const box = body.closest('.table-box');
-      box.after(pager(box, { per: 20 }));
+      box.after(pager(box, { per: 24 }));
       note.textContent = "Couldn't load the latest list, showing the standard open list from the last build."; });
 })();

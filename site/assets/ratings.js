@@ -188,7 +188,7 @@ function render() {
   }
   const tbl = table(head, trs, 'rank lr-table');
   tbl.classList.add('spoil');
-  body.append(tbl, pager(tbl, { per: 18, key: 'ratings:' + view }));
+  body.append(tbl, pager(tbl, { per: 24, key: 'ratings:' + view }));
 }
 
 // the numbers behind the table on show

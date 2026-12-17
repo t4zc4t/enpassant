@@ -56,7 +56,7 @@ function gainTd(p) {
 function ladder(pool) {
   const grid = el('div', 'pd-ladder');
   for (let a = 6; a <= GROUPS[GROUPS.length - 1]; a++) {
-    const best = pool.filter(p => age(p) === a).sort(byRating)[0];
+    const [best, ...rest] = pool.filter(p => age(p) === a).sort(byRating);
     if (!best) continue;
     const t = link(best, 'pl-card pd-age', '');
     const top = el('div', 'pl-card-top');
@@ -68,7 +68,15 @@ function ladder(pool) {
     line.append(el('span', 'pts', best[state.tc]));
     const d = gain(best);
     if (d) line.append(el('span', d > 0 ? 'pd-up' : 'pd-down', ` ${d > 0 ? '+' : ''}${d}`));
-    t.append(top, name, line);
+    // the next two born that year, so each age reads as a small race
+    const next = el('span', 'pd-next');
+    for (let i = 0; i < 2; i++) {
+      const p = rest[i];
+      const r = el('span', p ? '' : 'none');
+      r.append(el('b', null, p ? p.name : '–'), el('span', 'mono', p ? p[state.tc] : ''));
+      next.append(r);
+    }
+    t.append(top, name, line, next);
     grid.append(t);
   }
   return grid;
@@ -174,11 +182,9 @@ function glance(pool) {
     { k: 'Nations', v: feds.length, s: `${pool.length} players` },
   ]);
   side(
-    card('Best rating by age', columns(GROUPS.map(g => {
-      const top = best(pool.filter(p => age(p) <= g && age(p) > g - 2));
-      return [String(g), top === '–' ? 0 : top - 1000, top];
-    }))),
-    card('Nations', bars(feds.slice(0, 7)), `${feds.length} in all`),
+    card('Players by age', columns(GROUPS.map(g => [String(g), pool.filter(p => age(p) <= g && age(p) > g - 2).length])), 'Two years to a column'),
+    card('Nations', bars(feds.slice(0, 6)), `${feds.length} in all`),
+    card('Titles', bars(count(pool, p => p.title).slice(0, 5))),
   );
 }
 

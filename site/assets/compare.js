@@ -1,17 +1,38 @@
 // two players side by side, and their games against each other
 import { el } from '/assets/board.js';
-import { pager } from '/assets/layout.js';
+import { pager, tabs } from '/assets/layout.js';
 import {
   TC, display, eventShort, fmtDate, form, gameHref, gamesOf, loadGames, loadPlayers, moves, playerHref,
   playerSearch, pts, setParam, table, td,
 } from '/assets/data.js';
-import { card, side, stack, stats } from '/assets/frame.js';
+import { bars, card, side, stack, stats } from '/assets/frame.js';
 
 const page = document.getElementById('compare');
 const note = page.querySelector('.data-note');
 const out = page.querySelector('.data-out');
 const pickers = page.querySelector('.data-bar');
 const year = new Date().getUTCFullYear();
+
+function gameTd(g) {
+  const c = el('td', 'num');
+  const l = el('a', 'text-link', 'Game');
+  l.href = gameHref(g);
+  c.append(l);
+  return c;
+}
+
+// the default pair: two of the top 30 who have met in our games, else the top two
+function startPair(top, games) {
+  const rank = new Map(top.slice(0, 30).map((p, i) => [p.id, i]));
+  const met = new Map();
+  for (const g of games) {
+    if (!rank.has(g.wi) || !rank.has(g.bi)) continue;
+    const k = [g.wi, g.bi].sort((x, y) => rank.get(x) - rank.get(y)).join(' ');
+    met.set(k, (met.get(k) || 0) + 1);
+  }
+  const best = [...met.entries()].sort((x, y) => y[1] - x[1] || x[0].split(' ').reduce((t, id) => t + rank.get(+id), 0) - y[0].split(' ').reduce((t, id) => t + rank.get(+id), 0))[0];
+  return best ? best[0].split(' ').map(id => top[rank.get(+id)]) : [top[0], top[1]];
+}
 
 function header(slot, p, people, onPick) {
   const box = el('div', 'cmp-pick');
@@ -42,10 +63,10 @@ function render(a, b, people, games) {
     ['Federation', a.fed || '–', b.fed || '–'],
     ['Age', a.born ? year - a.born : '–', b.born ? year - b.born : '–'],
     ...Object.entries(TC).map(([tc, label]) => [label, a[tc] || '–', b[tc] || '–', true]),
-    ['World rank, standard', a.rank?.standard ? '#' + a.rank.standard : '–', b.rank?.standard ? '#' + b.rank.standard : '–'],
+    ['World rank', a.rank?.standard ? '#' + a.rank.standard : '–', b.rank?.standard ? '#' + b.rank.standard : '–'],
     ['Score in our games', fa.games ? `${pts(fa.points)}/${fa.games}` : '–', fb.games ? `${pts(fb.points)}/${fb.games}` : '–'],
     ['Performance', fa.perf || '–', fb.perf || '–', true],
-    ['Classical games decided', decisive(ga), decisive(gb)],
+    ['Decisive', decisive(ga), decisive(gb)],
   ];
   const trs = rows.map(([label, x, y, higher]) => {
     const tr = el('tr');
@@ -79,30 +100,43 @@ function render(a, b, people, games) {
     { k: 'Rating gap', v: gap ?? '–', s: 'Standard' },
     { k: 'Head to head', v: h2h.length ? `${pts(hf.points)}–${pts(hf.games - hf.points)}` : '–', s: h2h.length ? `${h2h.length} game${h2h.length === 1 ? '' : 's'} in our list` : 'Not met yet' },
     { k: 'Age gap', v: a.born && b.born ? Math.abs(a.born - b.born) : '–', s: 'Years' },
-    { k: 'Games', v: fa.games + fb.games, s: 'Between them, in our list' },
+    { k: 'Games', v: fa.games + fb.games, s: 'Both players, in our list' },
   ]);
   const res = f => f.games ? stack([['Won', f.w, 's-a'], ['Drew', f.d, 's-b'], ['Lost', f.l, 's-c']]) : el('p', 'label', 'No games yet');
-  side(card("Player one's results", res(fa), fa.games ? `${fa.games} games` : ''), card("Player two's results", res(fb), fb.games ? `${fb.games} games` : ''));
+  const colours = (list, f) => bars([['With White', f(list.filter(x => x.white))], ['With Black', f(list.filter(x => !x.white))]].map(([k, v]) => [k, v, v + '%']), { max: 100 });
+  const pct = l => l.length ? Math.round(100 * l.reduce((t, x) => t + x.score, 0) / l.length) : 0;
+  const both = el('div', 'cmp-side');
+  both.append(colours(ga, pct), colours(gb, pct));
+  side(
+    card("Player one's results", res(fa), fa.games ? `${fa.games} games` : ''),
+    card("Player two's results", res(fb), fb.games ? `${fb.games} games` : ''),
+    card('Score by colour', both, 'Player one, then player two'),
+  );
   const head = el('div', 'block-head');
-  head.append(el('h2', null, 'Head to head'));
-  out.append(head);
-  if (!h2h.length) {
-    out.append(el('p', 'label', 'Not met yet'));
-  } else {
-    const f = form(h2h);
-    out.append(el('p', 'cmp-score mono spoil', `${a.name.split(' ').pop()} ${pts(f.points)} – ${pts(f.games - f.points)} ${b.name.split(' ').pop()}`));
-    const tbl = table([['Date'], ['White'], ['Result'], ['Black'], ['Opening'], ['Event'], ['Moves', true], ['', true]], h2h.map(x => {
+  if (h2h.length) {
+    // games between them, told from player one's side so no name shows twice
+    head.append(el('h2', null, 'Head to head'));
+    const tbl = table([['Date'], ['Player one'], ['Result'], ['Opening'], ['Event'], ['Moves', true], ['', true]], h2h.map(x => {
       const tr = el('tr');
-      tr.append(td('mono dim', fmtDate(x.g.d)), td(null, display(x.g.w)), td('mono pts spoil', x.g.res.replace('1/2-1/2', '½-½')), td(null, display(x.g.b)),
-        td('dim', x.g.op || '–'), td('dim up-ev', eventShort(x.g.ev.name)), td('num mono dim', moves(x.g)));
-      const c = el('td', 'num');
-      const l = el('a', 'text-link', 'Game');
-      l.href = gameHref(x.g);
-      c.append(l);
-      tr.append(c);
+      tr.append(td('mono dim', fmtDate(x.g.d)), td(null, x.white ? 'White' : 'Black'), td('mono pts spoil cmp-res', x.score === 1 ? 'Won' : x.score === 0 ? 'Lost' : 'Drew'),
+        td('dim up-ev', (x.g.op || '–').split(':')[0]), td('dim up-ev', eventShort(x.g.ev.name)), td('num mono dim', moves(x.g)), gameTd(x.g));
       return tr;
     }), 'rank');
-    out.append(tbl, pager(tbl, { per: 10 }));
+    out.append(head, tbl, pager(tbl, { per: 8 }));
+  } else {
+    // not met yet, so each player's own last games fill the space
+    head.append(el('h2', null, 'Last games'));
+    const last = list => {
+      const rows = [...list].sort((x, y) => (y.g.d || '').localeCompare(x.g.d || '')).slice(0, 8);
+      if (!rows.length) return el('p', 'label', 'No games yet');
+      return table([['Date'], ['Against'], ['Colour'], ['Result'], ['Event'], ['', true]], rows.map(x => {
+        const tr = el('tr');
+        tr.append(td('mono dim', fmtDate(x.g.d)), td(null, display(x.them)), td('dim', x.white ? 'White' : 'Black'),
+          td('mono pts spoil cmp-res', x.score === 1 ? 'Won' : x.score === 0 ? 'Lost' : 'Drew'), td('dim up-ev', eventShort(x.g.ev.name)), gameTd(x.g));
+        return tr;
+      }), 'rank');
+    };
+    out.append(head, tabs([['Player one', last(ga)], ['Player two', last(gb)]], { key: 'compare' }));
   }
   note.textContent = '';
 }
@@ -119,7 +153,8 @@ Promise.all([loadPlayers(), loadGames().catch(() => ({ games: [] }))]).then(([p,
   games = g.games;
   const q = new URLSearchParams(location.search);
   const top = people.list.filter(x => x.rank?.standard).sort((x, y) => x.rank.standard - y.rank.standard);
-  let a = people.byId.get(Number(q.get('a'))) || top[0];
-  let b = people.byId.get(Number(q.get('b'))) || (a === top[0] ? top[1] : top[0]);
+  const [p1, p2] = startPair(top, games);
+  let a = people.byId.get(Number(q.get('a'))) || p1;
+  let b = people.byId.get(Number(q.get('b'))) || (a === p1 ? p2 : p1);
   render(a, b, people, games);
 }).catch(() => { note.textContent = "Couldn't load, try again soon"; });

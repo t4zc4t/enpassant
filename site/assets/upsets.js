@@ -1,7 +1,7 @@
 // biggest wins by the lower-rated player, from the games we've saved
 import { el } from '/assets/board.js';
 import { pager } from '/assets/layout.js';
-import { chips, display, eventShort, fmtDate, gameHref, loadGames, monthName, moves, nameCell, playerHref, select, setParam, table, TC, td } from '/assets/data.js';
+import { chips, display, eventShort, fmtDate, gameHref, loadGames, monthName, moves, playerHref, select, setParam, table, TC, td } from '/assets/data.js';
 import { bars, card, columns, side, stats } from '/assets/frame.js';
 
 const page = document.getElementById('upsets');
@@ -40,14 +40,23 @@ function render(all, events) {
       ? [g.w, g.wi, g.we, g.wt, g.b, g.bi, g.be, g.bt]
       : [g.b, g.bi, g.be, g.bt, g.w, g.wi, g.we, g.wt];
     tr.append(td('num mono pts', '+' + gap));
-    const win = nameCell(wT, display(wName), wId ? playerHref(wId) : null);
-    win.append(el('span', 'dim mono up-r', ` ${wR}`));
-    const lose = nameCell(lT, display(lName), lId ? playerHref(lId) : null);
-    lose.append(el('span', 'dim mono up-r', ` ${lR}`));
-    tr.append(win, lose);
-    tr.append(td('dim up-ev', eventShort(g.ev.name)));
-    tr.append(td('num mono dim', moves(g)));
-    tr.append(td('mono dim', fmtDate(g.d)));
+    // name on top, title and rating under it, so the table fits beside the charts
+    const who = (title, name, id, rating) => {
+      const c = el('td', 'who two');
+      const a = el(id ? 'a' : 'span', 'two-a' + (id ? ' dlink' : ''), display(name));
+      if (id) a.href = playerHref(id);
+      const b = el('span', 'two-b mono');
+      if (title) b.append(el('span', 'ttl', title));
+      b.append(document.createTextNode(rating || '–'));
+      c.append(a, b);
+      return c;
+    };
+    tr.append(who(wT, wName, wId, wR), who(lT, lName, lId, lR));
+    const ev = el('td', 'two up-ev');
+    const evName = el('span', 'two-a', eventShort(g.ev.name));
+    evName.title = g.ev.name;
+    ev.append(evName, el('span', 'two-b mono', `${fmtDate(g.d)} · ${moves(g)} moves`));
+    tr.append(ev);
     const c = el('td', 'num');
     const a = el('a', 'text-link', 'Game');
     a.href = gameHref(g);
@@ -55,7 +64,7 @@ function render(all, events) {
     tr.append(c);
     return tr;
   });
-  const box = table([['Gap', true], ['Winner'], ['Beat'], ['Event'], ['Moves', true], ['Date'], ['', true]], trs, 'rank up-table');
+  const box = table([['Gap', true], ['Winner'], ['Beat'], ['Event'], ['', true]], trs, 'rank up-table');
   box.classList.add('spoil');
   out.replaceChildren(box, pager(box, { per: 18 }));
 }

@@ -16,6 +16,8 @@ export function stats(items) {
 export function card(title, body, foot) {
   const c = el('section', 'side-card');
   c.append(el('h3', 'side-h', title), body);
+  // a chart that can stand taller takes the spare height, lists keep their size
+  if (body?.classList?.contains('vcols')) c.classList.add('grow');
   if (foot) c.append(el('p', 'side-foot', foot));
   return c;
 }

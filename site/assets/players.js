@@ -5,13 +5,14 @@ import {
   TC, display, eventShort, fmtDate, form, gameHref, gamesOf, loadGames, loadPlayers, moves, nameCell, playerHref,
   playerSearch, pts, table, td,
 } from '/assets/data.js';
-import { bars, card as sideCard, count, side, stack, stats, thousands } from '/assets/frame.js';
+import { bars, card as sideCard, columns, count, side, stack, stats, thousands } from '/assets/frame.js';
 
 const page = document.getElementById('players');
 const note = page.querySelector('.data-note');
 const out = page.querySelector('.data-out');
 const findHost = page.querySelector('.data-bar');
 const RECENT_DAYS = 14;
+const SPREAD = [['<2300', 0, 2300], ['2300', 2300, 2400], ['2400', 2400, 2500], ['2500', 2500, 2600], ['2600', 2600, 2700], ['2700+', 2700, 9999]];
 
 const year = new Date().getUTCFullYear();
 const resultText = s => s === 1 ? 'Won' : s === 0 ? 'Lost' : 'Drew';
@@ -63,18 +64,19 @@ function landing(people, games) {
     { k: 'Players', v: thousands(list.length), s: `FIDE list, ${people.period}` },
     { k: 'Grandmasters', v: thousands(n('GM')), s: `${thousands(n('IM'))} IMs` },
     { k: 'Nations', v: feds.length, s: `${feds[0]?.[1] || 0} from the biggest` },
-    { k: 'Playing now', v: active.length, s: `Last ${RECENT_DAYS} days` },
+    { k: 'Playing now', v: thousands(active.length), s: `Last ${RECENT_DAYS} days` },
   ]);
   side(
     sideCard('Nations', bars(feds.slice(0, 8).map(([f, c]) => [f, c, thousands(c)])), `${feds.length} in all`),
     sideCard('Titles', bars(titles.slice(0, 6).map(([t, c]) => [t, c, thousands(c)]))),
+    sideCard('Rating spread', columns(SPREAD.map(([k, a, b]) => [k, list.filter(p => p.standard >= a && p.standard < b).length])), 'Standard rating'),
   );
   if (active.length) {
     const head = el('div', 'block-head');
     head.append(el('h2', null, 'Playing in the top events'));
     const grid = el('div', 'pl-grid');
     grid.append(...active.map(p => card(p, form(gamesOf(games, p.id)))));
-    out.append(head, grid, pager(grid, { rows: 4, fill: true }));
+    out.append(head, grid, pager(grid, { rows: 7, fill: true }));
   }
   note.textContent = '';
 }
