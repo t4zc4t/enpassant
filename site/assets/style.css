@@ -632,7 +632,7 @@ html[data-spoilers="hide"] .vw-list .vw-row:not(:has(.vw-mv:not(.ahead))) { disp
 :root[data-theme="agency"] .lr-table .up { color: #2E7D4F; }
 .lr-row { cursor: pointer; }
 .lr-row:hover td, .lr-row.on td { background: color-mix(in srgb, var(--blood) 6%, transparent); }
-td.lr-ev { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td.lr-ev { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 td.lr-round { white-space: nowrap; }
 .lr-live span + span { margin-left: 6px; }
 .lr-dot { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--blood); vertical-align: middle; animation: live-pulse 1.8s ease-out infinite; }

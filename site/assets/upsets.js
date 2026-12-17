@@ -2,7 +2,7 @@
 import { el } from '/assets/board.js';
 import { pager } from '/assets/layout.js';
 import { chips, display, eventShort, fmtDate, gameHref, loadGames, monthName, moves, playerHref, select, setParam, table, TC, td } from '/assets/data.js';
-import { bars, card, columns, side, stats } from '/assets/frame.js';
+import { bars, card, columns, count, side, stats } from '/assets/frame.js';
 
 const page = document.getElementById('upsets');
 const note = page.querySelector('.data-note');
@@ -82,6 +82,7 @@ function glance(rows) {
   side(
     card('Gap in points', columns(bins.map(([k, a, b]) => [k, rows.filter(r => r.gap >= a && r.gap < b).length]))),
     card('By time control', bars(Object.entries(TC).map(([tc, label]) => [label, rows.filter(r => r.g.ev.tc === tc).length]).filter(r => r[1]))),
+    card('Most upsets', bars(count(rows, r => eventShort(r.g.ev.name)).slice(0, 5)), 'By event'),
   );
 }
 
