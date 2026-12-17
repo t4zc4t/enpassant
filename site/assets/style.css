@@ -446,6 +446,8 @@ td.odds, td.sp-score { position: relative; min-width: 120px; }
 
 /* events */
 .ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.ev-grid { container-type: inline-size; }
+@container (max-width: 575px) { .ev-name { min-height: 0; } }
 .ev-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; color: inherit; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: inset 3px 0 0 var(--blood); transition: border-color .2s, transform .2s; }
 .ev-card:hover { border-color: var(--pink); transform: translateY(-2px); }
 .ev-top { display: flex; align-items: center; gap: 8px; min-height: 20px; }
