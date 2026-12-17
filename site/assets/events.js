@@ -1,7 +1,7 @@
 // the events page: current top events, then standings and win chances for one of them
 import { API, el, get, sleep, human, gameLink, nice, untilText } from '/assets/board.js';
 import { chips, pts, table, td } from '/assets/data.js';
-import { fillRows, pager, tabs } from '/assets/layout.js';
+import { fillRows, pager } from '/assets/layout.js';
 import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
 
 const page = document.getElementById('events');
@@ -16,13 +16,14 @@ const TC_NAME = { standard: 'Classical', rapid: 'Rapid', blitz: 'Blitz' };
 
 // ---------- the list of events ----------
 
-function eventCard(b, upcoming) {
+function eventCard(b, upcoming, done) {
   const t = b.tour;
   const a = el('a', 'ev-card');
   a.href = `/events?id=${t.id}`;
   const top = el('div', 'ev-top');
   if (b.round?.ongoing) top.append(el('span', 'tag live', 'Live'));
   else if (upcoming) top.append(el('span', 'tag', 'Soon'));
+  else if (done) top.append(el('span', 'tag', 'Done'));
   if (t.info?.fideTC) top.append(el('span', 'ev-tc', TC_NAME[t.info.fideTC] || t.info.fideTC));
   // the section name sits on the top line, so every card keeps the same rows
   const sub = t.name.split(' | ')[1];
@@ -43,19 +44,18 @@ async function list() {
   const top = await get(`${API}/broadcast/top`);
   const active = (top.active || []).filter(FOLLOW);
   const soon = (top.upcoming || []).filter(FOLLOW);
-  const done = (top.past?.currentPageResults || []).filter(FOLLOW);
+  // finished events fill the rest, so the list keeps the same size on quiet days
+  const past = (top.past?.currentPageResults || []).filter(human);
+  const done = past.filter(FOLLOW);
+  for (const b of past) if (done.length + active.length + soon.length < 12 && !done.includes(b) && (b.tour.tier || 0) >= 3) done.push(b);
   body.replaceChildren();
-  const part = (list, upcoming) => {
-    const wrap = el('div', 'ev-part');
-    const grid = el('div', 'ev-grid');
-    grid.append(...list.map(b => eventCard(b, upcoming)));
-    wrap.append(grid, pager(grid, { rows: 3, fill: true }));
+  // one list, live first, so nothing hides behind a thin tab
+  const grid = el('div', 'ev-grid');
+  grid.append(...active.map(b => eventCard(b, false)), ...soon.map(b => eventCard(b, true)), ...done.map(b => eventCard(b, false, true)));
+  if (grid.childElementCount) {
+    body.append(grid, pager(grid, { rows: 3, fill: true }));
     fillRows(grid);
-    return wrap;
-  };
-  const parts = [['On now', active, false], ['Coming up', soon, true], ['Finished', done, false]].filter(x => x[1].length);
-  if (parts.length > 1) body.append(tabs(parts.map(([label, l, up]) => [label, part(l, up)]), { key: 'events' }));
-  else if (parts.length) body.append(part(parts[0][1], parts[0][2]));
+  }
   note.textContent = active.length ? '' : 'Nothing on right now';
 }
 
