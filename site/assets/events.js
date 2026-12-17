@@ -47,13 +47,13 @@ async function list() {
   // finished events fill the rest, so the list keeps the same size on quiet days
   const past = (top.past?.currentPageResults || []).filter(human);
   const done = past.filter(FOLLOW);
-  for (const b of past) if (done.length + active.length + soon.length < 12 && !done.includes(b) && (b.tour.tier || 0) >= 3) done.push(b);
+  for (const b of past) if (done.length + active.length + soon.length < 16 && !done.includes(b) && (b.tour.tier || 0) >= 3) done.push(b);
   body.replaceChildren();
   // one list, live first, so nothing hides behind a thin tab
   const grid = el('div', 'ev-grid');
   grid.append(...active.map(b => eventCard(b, false)), ...soon.map(b => eventCard(b, true)), ...done.map(b => eventCard(b, false, true)));
   if (grid.childElementCount) {
-    body.append(grid, pager(grid, { rows: 3, fill: true }));
+    body.append(grid, pager(grid, { rows: 4, fill: true }));
     fillRows(grid);
   }
   note.textContent = active.length ? '' : 'Nothing on right now';
