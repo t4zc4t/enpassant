@@ -24,12 +24,17 @@ function eventCard(b, upcoming) {
   if (b.round?.ongoing) top.append(el('span', 'tag live', 'Live'));
   else if (upcoming) top.append(el('span', 'tag', 'Soon'));
   if (t.info?.fideTC) top.append(el('span', 'ev-tc', TC_NAME[t.info.fideTC] || t.info.fideTC));
-  a.append(top, el('h3', 'ev-name', t.name.split(' | ')[0]));
+  // the section name sits on the top line, so every card keeps the same rows
   const sub = t.name.split(' | ')[1];
-  if (sub) a.append(el('p', 'ev-sub', sub));
+  if (sub) top.append(el('span', 'ev-sub', sub));
+  const name = el('h3', 'ev-name', t.name.split(' | ')[0]);
+  name.title = t.name;
+  a.append(top, name);
   const meta = [t.info?.format, t.info?.location, span(t.dates)].filter(Boolean).join(' · ');
-  a.append(el('p', 'ev-meta', meta));
-  if (b.round?.name) a.append(el('p', 'ev-round', (b.round.ongoing ? 'Now: ' : upcoming ? 'Starts with ' : 'Last: ') + b.round.name));
+  const m = el('p', 'ev-meta', meta);
+  m.title = meta;
+  a.append(m);
+  a.append(el('p', 'ev-round', b.round?.name ? (b.round.ongoing ? 'Now: ' : upcoming ? 'Starts with ' : 'Last: ') + b.round.name : ''));
   return a;
 }
 
@@ -38,17 +43,19 @@ async function list() {
   const top = await get(`${API}/broadcast/top`);
   const active = (top.active || []).filter(FOLLOW);
   const soon = (top.upcoming || []).filter(FOLLOW);
+  const done = (top.past?.currentPageResults || []).filter(FOLLOW);
   body.replaceChildren();
   const part = (list, upcoming) => {
     const wrap = el('div', 'ev-part');
     const grid = el('div', 'ev-grid');
     grid.append(...list.map(b => eventCard(b, upcoming)));
-    wrap.append(grid, pager(grid, { rows: 2, fill: true }));
+    wrap.append(grid, pager(grid, { rows: 3, fill: true }));
     fillRows(grid);
     return wrap;
   };
-  if (active.length && soon.length) body.append(tabs([['On now', part(active, false)], ['Coming up', part(soon, true)]], { key: 'events' }));
-  else if (active.length || soon.length) body.append(part(active.length ? active : soon, !active.length));
+  const parts = [['On now', active, false], ['Coming up', soon, true], ['Finished', done, false]].filter(x => x[1].length);
+  if (parts.length > 1) body.append(tabs(parts.map(([label, l, up]) => [label, part(l, up)]), { key: 'events' }));
+  else if (parts.length) body.append(part(parts[0][1], parts[0][2]));
   note.textContent = active.length ? '' : 'Nothing on right now';
 }
 

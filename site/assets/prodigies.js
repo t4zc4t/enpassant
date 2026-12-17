@@ -124,7 +124,7 @@ function groupPane(pool) {
   const fill = () => {
     shown.forEach(x => x.remove());
     const t = groupTable(pool);
-    shown = t.classList.contains('table-box') ? [t, pager(t, { per: 10 })] : [t];
+    shown = t.classList.contains('table-box') ? [t, pager(t, { per: 12 })] : [t];
     pane.append(...shown);
   };
   chips(pick, GROUPS.map(g => [g, `U${g}`]), state.under, v => {

@@ -49,7 +49,17 @@ function render(a, b, people, games) {
   const trs = rows.map(([label, x, y, higher]) => {
     const tr = el('tr');
     const better = higher && typeof x === 'number' && typeof y === 'number' ? (x > y ? 'a' : y > x ? 'b' : null) : null;
-    tr.append(td('num mono cmp-v' + (better === 'a' ? ' cmp-best' : ''), x), td('cmp-label', label), td('mono cmp-v' + (better === 'b' ? ' cmp-best' : ''), y));
+    const ca = td('num mono cmp-v' + (better === 'a' ? ' cmp-best' : ''), x), cb = td('mono cmp-v' + (better === 'b' ? ' cmp-best' : ''), y);
+    // a bar under each number, so the gap reads at a glance
+    if (higher && typeof x === 'number' && typeof y === 'number') {
+      const floor = Math.min(x, y) * 0.8, top = Math.max(x, y) - floor || 1;
+      for (const [c, v] of [[ca, x], [cb, y]]) {
+        const b = el('span', 'cmp-bar');
+        b.style.setProperty('--w', ((v - floor) / top).toFixed(3));
+        c.append(b);
+      }
+    }
+    tr.append(ca, td('cmp-label', label), cb);
     return tr;
   });
   const box = el('div', 'table-box cmp-box');

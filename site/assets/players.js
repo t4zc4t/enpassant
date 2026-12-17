@@ -66,7 +66,7 @@ function landing(people, games) {
     head.append(el('h2', null, 'Playing in the top events'));
     const grid = el('div', 'pl-grid');
     grid.append(...active.map(p => card(p, form(gamesOf(games, p.id)))));
-    out.append(head, grid, pager(grid, { rows: 2, fill: true }));
+    out.append(head, grid, pager(grid, { rows: 4, fill: true }));
   }
   note.textContent = '';
 }

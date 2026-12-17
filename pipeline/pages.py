@@ -435,20 +435,6 @@ def hub_pool(games, skip):
     return "\n".join(rows)
 
 
-def mini_table(rows, label):
-    body = "\n".join(
-        f'<tr><td class="pos mono">{r["rank"]}</td><td class="who"><span class="ttl">{esc(r["title"] or "")}</span>'
-        f'<a class="dlink" href="/players?id={r["id"]}">{esc(r["name"])}</a></td><td class="num mono pts">{r["rating"]}</td></tr>'
-        for r in rows)
-    return f"""      <div class="table-box">
-        <table class="short hub-table" aria-label="{esc(label)}">
-          <tbody>
-{body}
-          </tbody>
-        </table>
-      </div>"""
-
-
 def hub(data):
     games = games_data()
     skip = {p["id"] for p in rising_list()}
@@ -457,22 +443,6 @@ def hub(data):
     if data:
         std = data["lists"]["standard"]
         skip |= {r["id"] for r in std["open"][:5] + std["india"][:5]}
-    ranks = ""
-    if data:
-        std = data["lists"]["standard"]
-        ranks = f"""  <section class="wrap block hub-ranks" aria-labelledby="ranks-head">
-    <div class="block-head"><h2 id="ranks-head">Rankings</h2><a class="text-link" href="/rankings">Full rankings</a></div>
-    <p class="label intro">Standard, FIDE rating list, {esc(data['period'])}</p>
-    <div class="hub-two">
-      <div><h3 class="hub-sub">World</h3>
-{mini_table(std['open'][:5], 'World top 5')}
-      </div>
-      <div><h3 class="hub-sub">India</h3>
-{mini_table(std['india'][:5], 'India top 5')}
-      </div>
-    </div>
-  </section>
-"""
     return f"""  <section class="wrap block live-now" id="live-now" aria-labelledby="live-now-head" hidden>
     <div class="block-head"><h2 id="live-now-head">On now</h2><a class="text-link" href="/live">Every live board</a></div>
     <div class="ln-list"></div>
@@ -499,7 +469,7 @@ def hub(data):
       </div>
     </div>
   </section>
-{ranks}"""
+"""
 
 
 def home(data=None):

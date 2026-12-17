@@ -55,7 +55,7 @@ function render(all, events) {
   });
   const box = table([['Gap', true], ['Winner'], ['Beat'], ['Event'], ['Moves', true], ['Date'], ['', true]], trs, 'rank up-table');
   box.classList.add('spoil');
-  out.replaceChildren(box, pager(box, { per: 12 }));
+  out.replaceChildren(box, pager(box, { per: 15 }));
 }
 
 function controls(all, games, events) {
