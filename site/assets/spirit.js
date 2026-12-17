@@ -2,6 +2,7 @@
 import { el } from '/assets/board.js';
 import { chips, display, loadGames, nameCell, playerHref, setParam, table, td } from '/assets/data.js';
 import { pager } from '/assets/layout.js';
+import { card, columns, side, stats } from '/assets/frame.js';
 
 const page = document.getElementById('spirit');
 const note = page.querySelector('.data-note');
@@ -46,6 +47,7 @@ function tally(games) {
 function render(all) {
   const floor = +state.floor;
   const rows = all.filter(p => p.rating >= floor);
+  glance(rows);
   if (!rows.length) {
     out.replaceChildren(el('p', 'label', 'No one here yet'));
     return;
@@ -68,7 +70,26 @@ function render(all) {
     return tr;
   });
   const tbl = table([['#'], ['Player'], ['Rating', true], ['Games', true], ['Decisive', true], ['Draw length', true], ['Under 30', true], ['Spirit', true]], trs, 'rank sp-table');
-  out.replaceChildren(tbl, pager(tbl, { per: 12 }));
+  out.replaceChildren(tbl, pager(tbl, { per: 18 }));
+}
+
+// the numbers behind the table on show
+function glance(rows) {
+  const avg = f => rows.length ? rows.reduce((t, p) => t + f(p), 0) / rows.length : 0;
+  const drawers = rows.filter(p => p.drawLen);
+  const games = rows.reduce((t, p) => t + p.games, 0);
+  stats([
+    { k: 'Players', v: rows.length, s: `${MIN_GAMES}+ classical games` },
+    { k: 'Decisive', v: rows.length ? Math.round(100 * avg(p => p.share)) + '%' : '–', s: 'Average share' },
+    { k: 'Draw length', v: drawers.length ? Math.round(drawers.reduce((t, p) => t + p.drawLen, 0) / drawers.length) : '–', s: 'Moves, on average' },
+    { k: 'Games', v: games, s: `${rows.reduce((t, p) => t + p.short, 0)} draws under 30` },
+  ]);
+  const bins = [['0', 0, 20], ['20', 20, 40], ['40', 40, 60], ['60', 60, 80], ['80+', 80, 101]];
+  const lens = [['<20', 0, 20], ['20', 20, 30], ['30', 30, 40], ['40', 40, 60], ['60+', 60, 1e9]];
+  side(
+    card('Spirit score', columns(bins.map(([k, a, b]) => [k, rows.filter(p => p.score >= a && p.score < b).length]))),
+    card('Draw length in moves', columns(lens.map(([k, a, b]) => [k, drawers.filter(p => p.drawLen >= a && p.drawLen < b).length]))),
+  );
 }
 
 loadGames().then(({ games }) => {

@@ -2,6 +2,7 @@
 import { API, el, get, sleep, human, nice } from '/assets/board.js';
 import { chips, table, td, setParam } from '/assets/data.js';
 import { pager } from '/assets/layout.js';
+import { bars, card, columns, side, stats } from '/assets/frame.js';
 import { playerGames, settle, births } from '/assets/rating.js';
 
 const page = document.getElementById('ratings');
@@ -180,16 +181,34 @@ function render() {
     if (opened.has(key)) queueMicrotask(open);
   }
   const people = list.length;
-  const stats = el('p', 'label lr-stats');
-  stats.textContent = `${live.length} event${live.length === 1 ? '' : 's'} · ${people} player${people === 1 ? '' : 's'}`;
-  body.append(stats);
+  glance(list, live);
   if (!people) {
     body.append(el('p', 'label', view === 'india' ? 'No Indian players in the events on now' : 'Nothing on right now'));
     return;
   }
   const tbl = table(head, trs, 'rank lr-table');
   tbl.classList.add('spoil');
-  body.append(tbl, pager(tbl, { per: 15, key: 'ratings:' + view }));
+  body.append(tbl, pager(tbl, { per: 18, key: 'ratings:' + view }));
+}
+
+// the numbers behind the table on show
+function glance(list, live) {
+  const played = list.filter(x => x.p.played);
+  const up = played.filter(x => x.p.total > 0.05).length;
+  const down = played.filter(x => x.p.total < -0.05).length;
+  const best = played.reduce((m, x) => Math.max(m, x.p.total), 0);
+  const worst = played.reduce((m, x) => Math.min(m, x.p.total), 0);
+  stats([
+    { k: 'Events', v: live.length, s: `${live.filter(e => e.ongoing).length} playing now` },
+    { k: 'Players', v: list.length, s: view === 'india' ? 'From India' : 'With a FIDE rating' },
+    { k: 'Biggest gain', v: best > 0.05 ? fmt(best) : '–', s: 'Points so far' },
+    { k: 'Biggest drop', v: worst < -0.05 ? fmt(worst) : '–', s: 'Points so far' },
+  ]);
+  const bins = [['−10', -1e9, -10], ['−5', -10, -5], ['−1', -5, -1], ['0', -1, 1], ['+1', 1, 5], ['+5', 5, 10], ['+10', 10, 1e9]];
+  side(
+    card('Up or down', bars([['Gaining', up], ['Level', played.length - up - down], ['Losing', down]], { max: Math.max(1, played.length) }), `${played.length} have played`),
+    card('Change in points', columns(bins.map(([k, a, b]) => [k, played.filter(x => x.p.total >= a && x.p.total < b).length]))),
+  );
 }
 
 async function start() {

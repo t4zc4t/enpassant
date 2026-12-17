@@ -2,6 +2,7 @@
 import { el } from '/assets/board.js';
 import { display, loadGames, loadPlayers, playerHref, setParam, table, td } from '/assets/data.js';
 import { fillRows, pager, tabs } from '/assets/layout.js';
+import { bars as hbars, card, count, side, stats } from '/assets/frame.js';
 
 const page = document.getElementById('match');
 const note = page.querySelector('.data-note');
@@ -204,8 +205,24 @@ function poolView() {
   const head = el('div', 'block-head');
   head.append(el('h2', null, 'The GM pool'));
   const tbl = table([['GM'], ['Rating', true], ['With White'], ['With Black'], ['Games', true]], rows, 'mt-pool');
-  out.replaceChildren(head, tbl, pager(tbl, { per: 12 }));
-  note.textContent = `${pool.length} GMs`;
+  out.replaceChildren(head, tbl, pager(tbl, { per: 16 }));
+  note.textContent = '';
+  glance();
+}
+
+// the numbers behind the pool
+function glance() {
+  const games = pool.reduce((t, p) => t + p.list.length, 0);
+  const decisive = pool.reduce((t, p) => t + p.prof.decisive, 0) / (pool.length || 1);
+  const length = pool.reduce((t, p) => t + p.prof.length, 0) / (pool.length || 1);
+  stats([
+    { k: 'GMs in the pool', v: pool.length, s: `${MIN_GM_GAMES}+ games each` },
+    { k: 'Their games', v: games.toLocaleString('en-GB'), s: 'Read for openings' },
+    { k: 'Decisive', v: Math.round(100 * decisive) + '%', s: 'Average share' },
+    { k: 'Game length', v: Math.round(length), s: 'Moves, on average' },
+  ]);
+  const top = c => count(pool, p => { const f = favourites(p.prof, c, 1)[0]; return f ? GROUPS[f[1]][2] : null; }).slice(0, 6);
+  side(card('Top choice with White', hbars(top(0)), 'GMs who play it most'), card('Top choice with Black', hbars(top(1)), 'GMs who play it most'));
 }
 
 let pool = null;

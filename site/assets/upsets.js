@@ -2,6 +2,7 @@
 import { el } from '/assets/board.js';
 import { pager } from '/assets/layout.js';
 import { chips, display, eventShort, fmtDate, gameHref, loadGames, monthName, moves, nameCell, playerHref, select, setParam, table, TC, td } from '/assets/data.js';
+import { bars, card, columns, side, stats } from '/assets/frame.js';
 
 const page = document.getElementById('upsets');
 const note = page.querySelector('.data-note');
@@ -28,6 +29,7 @@ function render(all, events) {
     (state.tc === 'all' || g.ev.tc === state.tc) &&
     (state.month === 'all' || (g.d || '').startsWith(state.month)) &&
     (state.event === 'all' || g.t === state.event));
+  glance(rows);
   if (!rows.length) {
     out.replaceChildren(el('p', 'label', 'None yet'));
     return;
@@ -55,7 +57,26 @@ function render(all, events) {
   });
   const box = table([['Gap', true], ['Winner'], ['Beat'], ['Event'], ['Moves', true], ['Date'], ['', true]], trs, 'rank up-table');
   box.classList.add('spoil');
-  out.replaceChildren(box, pager(box, { per: 15 }));
+  out.replaceChildren(box, pager(box, { per: 18 }));
+}
+
+// the numbers behind the upsets on show
+function glance(rows) {
+  const top = rows[0];
+  const avg = rows.length ? Math.round(rows.reduce((t, r) => t + r.gap, 0) / rows.length) : 0;
+  const black = rows.filter(r => !r.whiteWon).length;
+  const big = rows.filter(r => r.gap >= 300).length;
+  stats([
+    { k: 'Upsets', v: rows.length, s: `${MIN_GAP}+ points apart` },
+    { k: 'Biggest gap', v: top ? '+' + top.gap : '–', s: top ? `In ${moves(top.g)} moves` : '' },
+    { k: 'Average gap', v: rows.length ? '+' + avg : '–', s: `${big} by 300 or more` },
+    { k: 'Won with Black', v: rows.length ? Math.round(100 * black / rows.length) + '%' : '–', s: `${black} of ${rows.length}` },
+  ]);
+  const bins = [['100', 100, 200], ['200', 200, 300], ['300', 300, 400], ['400', 400, 500], ['500+', 500, 1e9]];
+  side(
+    card('Gap in points', columns(bins.map(([k, a, b]) => [k, rows.filter(r => r.gap >= a && r.gap < b).length]))),
+    card('By time control', bars(Object.entries(TC).map(([tc, label]) => [label, rows.filter(r => r.g.ev.tc === tc).length]))),
+  );
 }
 
 function controls(all, games, events) {

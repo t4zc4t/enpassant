@@ -1,6 +1,7 @@
 // the events page: current top events, then standings and win chances for one of them
 import { API, el, get, sleep, human, gameLink, nice, untilText } from '/assets/board.js';
-import { chips, pts, table, td } from '/assets/data.js';
+import { chips, loadGames, pts, table, td } from '/assets/data.js';
+import { bars, card, columns, side, stack, stats } from '/assets/frame.js';
 import { fillRows, pager } from '/assets/layout.js';
 import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
 
@@ -57,6 +58,22 @@ async function list() {
     fillRows(grid);
   }
   note.textContent = active.length ? '' : 'Nothing on right now';
+  const india = [...active, ...soon, ...done].filter(b => /\bIndia/i.test(b.tour.name)).length;
+  const month = new Date().toISOString().slice(0, 7);
+  const saved = await loadGames().catch(() => ({ games: [] }));
+  const games = saved.games.filter(g => (g.d || '').startsWith(month) && g.p >= 2);
+  const evs = new Set(games.map(g => g.t));
+  const ww = games.filter(g => g.res === '1-0').length, bw = games.filter(g => g.res === '0-1').length;
+  stats([
+    { k: 'Live now', v: active.length, s: `${soon.length} coming up` },
+    { k: 'This month', v: evs.size, s: `Events with ${games.length.toLocaleString('en-GB')} games` },
+    { k: 'Decisive', v: games.length ? Math.round(100 * (ww + bw) / games.length) + '%' : '–', s: 'Games this month' },
+    { k: 'In India', v: india, s: 'In the list' },
+  ]);
+  side(
+    card('Results this month', stack([['White won', ww, 's-a'], ['Drawn', games.length - ww - bw, 's-b'], ['Black won', bw, 's-c']])),
+    card('Games by time control', bars(Object.entries(TC_NAME).map(([tc, label]) => [label, games.filter(g => g.ev.tc === tc).length]))),
+  );
 }
 
 // ---------- one event ----------
@@ -248,6 +265,21 @@ async function one(id) {
   const knockout = /knock|elimin|team|olympiad|league/i.test(t.info?.format || '') || /team/i.test(t.name);
 
   body.replaceChildren();
+  const scored = games.filter(g => g.res);
+  const ww = scored.filter(g => g.res[0] === 1).length, bw = scored.filter(g => g.res[1] === 1).length;
+  const field = [...players.values()].map(p => p.rating).filter(Boolean);
+  const avg = field.length ? Math.round(field.reduce((t, x) => t + x, 0) / field.length) : '–';
+  stats([
+    { k: 'Rounds', v: `${finished.length}/${full.rounds.length}`, s: finished.length === full.rounds.length ? 'All played' : 'Played so far' },
+    { k: 'Players', v: players.size, s: `Average rating ${avg}` },
+    { k: 'Games', v: games.length, s: `${scored.length} finished` },
+    { k: 'Decisive', v: scored.length ? Math.round(100 * (ww + bw) / scored.length) + '%' : '–', s: 'Of finished games' },
+  ]);
+  const bins = [['<2300', 0, 2300], ['2300', 2300, 2400], ['2400', 2400, 2500], ['2500', 2500, 2600], ['2600', 2600, 2700], ['2700+', 2700, 9999]];
+  side(
+    card('Results', stack([['White won', ww, 's-a'], ['Drawn', scored.length - ww - bw, 's-b'], ['Black won', bw, 's-c']]), `${scored.length} games`),
+    card('Field by rating', columns(bins.map(([k, a, b]) => [k, field.filter(x => x >= a && x < b).length]))),
+  );
   const ongoing = full.rounds.find(r => r.ongoing);
   const status = el('p', 'ev-status');
   if (ongoing) status.append(el('span', 'tag live', 'Live'), document.createTextNode(` ${ongoing.name} is on`));

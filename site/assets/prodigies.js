@@ -2,6 +2,7 @@
 import { el } from '/assets/board.js';
 import { TC, chips, loadPlayers, nameCell, playerHref, setParam, table, td } from '/assets/data.js';
 import { fillRows, pager, tabs } from '/assets/layout.js';
+import { bars, card, columns, count, side, stats } from '/assets/frame.js';
 
 const page = document.getElementById('prodigies');
 const note = page.querySelector('.data-note');
@@ -142,6 +143,7 @@ function groupPane(pool) {
 
 function render() {
   const pool = data.players.filter(p => p[state.tc] && fits(p));
+  glance(pool);
   out.replaceChildren();
   if (!pool.length) {
     out.append(el('p', 'label', 'No one here yet'));
@@ -157,6 +159,27 @@ function render() {
   out.append(tabs(parts, { key: 'prodigies' }));
   fillRows(out.querySelector('.pd-ladder'));
   if (titled) fillRows(titled);
+}
+
+// the numbers behind the players on show
+function glance(pool) {
+  const best = list => list.reduce((m, p) => Math.max(m, p[state.tc] || 0), 0) || '–';
+  const gms = data.players.filter(fits).filter(p => p.title === 'GM');
+  const youngGm = gms.length ? Math.min(...gms.map(age)) : null;
+  const feds = count(pool, p => p.fed);
+  stats([
+    { k: '2600 and up', v: pool.filter(p => p[state.tc] >= 2600).length, s: 'Aged 20 and under' },
+    { k: 'Best under 16', v: best(pool.filter(p => age(p) <= 16)), s: `${TC[state.tc]} rating` },
+    { k: 'Youngest GM', v: youngGm ?? '–', s: youngGm ? 'Years old' : '' },
+    { k: 'Nations', v: feds.length, s: `${pool.length} players` },
+  ]);
+  side(
+    card('Best rating by age', columns(GROUPS.map(g => {
+      const top = best(pool.filter(p => age(p) <= g && age(p) > g - 2));
+      return [String(g), top === '–' ? 0 : top - 1000, top];
+    }))),
+    card('Nations', bars(feds.slice(0, 7)), `${feds.length} in all`),
+  );
 }
 
 function controls() {

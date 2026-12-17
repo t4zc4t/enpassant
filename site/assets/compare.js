@@ -5,6 +5,7 @@ import {
   TC, display, eventShort, fmtDate, form, gameHref, gamesOf, loadGames, loadPlayers, moves, playerHref,
   playerSearch, pts, setParam, table, td,
 } from '/assets/data.js';
+import { card, side, stack, stats } from '/assets/frame.js';
 
 const page = document.getElementById('compare');
 const note = page.querySelector('.data-note');
@@ -72,6 +73,16 @@ function render(a, b, people, games) {
 
   // head to head
   const h2h = ga.filter(x => x.themId === b.id);
+  const hf = form(h2h);
+  const gap = (a.standard && b.standard) ? Math.abs(a.standard - b.standard) : null;
+  stats([
+    { k: 'Rating gap', v: gap ?? '–', s: 'Standard' },
+    { k: 'Head to head', v: h2h.length ? `${pts(hf.points)}–${pts(hf.games - hf.points)}` : '–', s: h2h.length ? `${h2h.length} game${h2h.length === 1 ? '' : 's'} in our list` : 'Not met yet' },
+    { k: 'Age gap', v: a.born && b.born ? Math.abs(a.born - b.born) : '–', s: 'Years' },
+    { k: 'Games', v: fa.games + fb.games, s: 'Between them, in our list' },
+  ]);
+  const res = f => f.games ? stack([['Won', f.w, 's-a'], ['Drew', f.d, 's-b'], ['Lost', f.l, 's-c']]) : el('p', 'label', 'No games yet');
+  side(card("Player one's results", res(fa), fa.games ? `${fa.games} games` : ''), card("Player two's results", res(fb), fb.games ? `${fb.games} games` : ''));
   const head = el('div', 'block-head');
   head.append(el('h2', null, 'Head to head'));
   out.append(head);

@@ -512,8 +512,9 @@ def live_page():
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
+    <div class="stats" aria-label="At a glance"></div>
   </section>
-{live_block(12, None, False)}
+{live_block(15, None, False)}
 </main>
 """
     return head(f"{p['title']} · {NAME}", p["desc"], "/live") + header("live") + body + footer("live.js")
@@ -533,8 +534,11 @@ def rankings(data):
 <main id="main" tabindex="-1">
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
+    <div class="stats" aria-label="At a glance"></div>
   </section>
   <section class="wrap block">
+    <div class="split">
+      <div class="split-main">
     <div class="rank-bar">
       <div class="seg" role="group" aria-label="Time control">{controls}</div>
       <div class="chips" role="group" aria-label="Which list">{lists}</div>
@@ -548,7 +552,9 @@ def rankings(data):
         </tbody>
       </table>
     </div>
-    <p class="label fine">Games is the number of rated games in the last rating period. Juniors are players turning 20 or younger this year. Who moved up or down shows from the next monthly list on.</p>
+      </div>
+      <aside class="split-side" aria-label="In numbers"></aside>
+    </div>
   </section>
 </main>
 """
@@ -576,11 +582,17 @@ def data_page(slug):
   <section class="wrap page-head">
     <h1 class="page-title">{esc(p['head'])}</h1>
     <p class="lede"></p>
+    <div class="stats" aria-label="At a glance"></div>
   </section>
   <section class="wrap block data-page" id="{slug}">
-    <div class="data-bar"></div>
-    <p class="label data-note">Loading…</p>
-    <div class="data-out"></div>
+    <div class="split">
+      <div class="split-main">
+        <div class="data-bar"></div>
+        <p class="label data-note">Loading…</p>
+        <div class="data-out"></div>
+      </div>
+      <aside class="split-side" aria-label="In numbers"></aside>
+    </div>
   </section>
 </main>
 """

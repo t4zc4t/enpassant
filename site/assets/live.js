@@ -3,6 +3,7 @@ import { API, Board, START, el, nice, short, human, eventName, get, gameLink, fm
 import { births } from '/assets/rating.js';
 import { Viewer, readGame } from '/assets/viewer.js';
 import { fillRows, pager } from '/assets/layout.js';
+import { stats } from '/assets/frame.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
 
 // birth years for junior K, loaded only once a finished game needs them
@@ -277,14 +278,30 @@ function drawGrid() {
     G.count = nodes.length;
     fitCols(box);
     if (!G.fit) { G.fit = new ResizeObserver(() => fitCols(box)); G.fit.observe(box); }
-    if (!G.pager) { G.pager = pager(box, { rows: 2, fill: true }); box.after(G.pager); }
+    if (!G.pager) { G.pager = pager(box, { rows: 3, fill: true }); box.after(G.pager); }
     G.pager.refresh();
+    glance();
   } else fillRows(box);
   const n = [...G.games.values()].filter(g => g.status === '*').length;
   grid.querySelector('.live-note').textContent = !list.length
     ? 'No other top games on right now.'
     : (n ? `${n} ${n === 1 ? 'game' : 'games'} in play right now` : "Today's finished games") + (max <= 3 ? '. Click any board to open the game.' : '');
   grid.classList.add('ready');
+}
+
+// the numbers behind the boards on the live page
+function glance() {
+  const all = [...G.games.values()];
+  const on = all.filter(g => g.status === '*');
+  const ratings = all.flatMap(g => (g.players || []).map(p => p.rating)).filter(Boolean);
+  const boardAvg = g => { const r = (g.players || []).map(p => p.rating).filter(Boolean); return r.length === 2 ? (r[0] + r[1]) / 2 : 0; };
+  const top = all.reduce((m, g) => Math.max(m, boardAvg(g)), 0);
+  stats([
+    { k: 'In play', v: on.length, s: `${all.length - on.length} finished today` },
+    { k: 'Events', v: G.rounds.length, s: 'With a round on' },
+    { k: 'Average rating', v: ratings.length ? Math.round(ratings.reduce((t, x) => t + x, 0) / ratings.length) : '–', s: `${ratings.length} players` },
+    { k: 'Top board', v: top ? Math.round(top) : '–', s: 'Average of the pair' },
+  ]);
 }
 
 function pickRounds(top) {
