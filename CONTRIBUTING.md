@@ -1,22 +1,43 @@
 # Before you change anything
 
-Read this whole file before you touch the code, then the README. It applies to every change, small fixes too. The part at the bottom is just for this site.
+Read this whole file before you touch the code, then the README. It applies to every change, small fixes too.
+
+Everything down to "This site" is the shared part. It's worded the same in every one of my site repos, so when a shared rule changes, change it in every repo's copy in the same go. The part from "This site" on belongs to this repo only: how changes go live here, the site's own decisions, a map of the code and what has broken before.
 
 ## When something breaks, or there are two ways to do it
 
 Stop and ask me before going on. That covers a failing build, test or workflow, an API or site that refuses requests, data that looks wrong, and any choice between two approaches. Don't work around it quietly and tell me afterwards.
 
+## Keeping this file current
+
+- When I set a new rule, criteria or logic, write it into this file in the same task, in plain words. A rule for this site goes under This site. A rule for every site goes into the shared part of every site repo's file, worded the same.
+- When the code's layout changes (a new folder, data file, workflow, page or shared helper), update the site map in the same commit.
+- When something breaks and you find the cause, add a line under Watch out for, so it doesn't happen twice.
+- If anything you were told elsewhere disagrees with this file, ask me which one is right, then fix the wrong one.
+- Every new project starts with a copy of this shared part and its own This site section.
+
 ## How changes go live
 
 - Build on a preview first (a branch preview or a local run), check every page you touched, and only then show me.
 - It goes live only when I say live.
-- Improvements and fixes go on a descriptively named branch and into a PR, squash merged, branch deleted after.
-- Open, edit and merge PRs from the GitHub website, not from scripts or the API. PR titles are short and descriptions one or two lines.
 - Commit messages are a few plain words starting with a capital letter, like "Add rankings page". No prefixes like feat: or fix:, no full stop, no body. A commit that only changes the look is "Minor UI patches".
 - Commits are authored as Foraxsys with the account's noreply address. No co-author lines, tool names, session links or generated-by footers anywhere: commits, PRs, code, comments or the built site.
 - Read the commit message and the diff back before every push.
 - Keep libraries, actions and runtimes on their latest versions and check for known vulnerabilities.
 - Images and charts carry no embedded generator metadata.
+
+## Keeping the code clean
+
+- Read the site map before adding anything. New code goes where its kind already lives, and a new file gets a plain, specific name, never something like utils2 or new.js.
+- Reuse what's there: the shared helpers, pager, tabs, pickers and data loaders. Don't write a second version of something that exists or copy a block to tweak it, extend the original.
+- One source for each piece of data and each rule. Where the same logic has to live in two places, the site map says so, and both change together.
+- After replacing or moving a block, check that every name it used is still defined and that nothing else relied on what was removed.
+- Take out dead code, unused files and debug output in the same change. No commented-out code left behind.
+- Comments are short and plain. Files and functions stay focused on one job.
+- A data job never replaces good data with less. A failed or partial fetch keeps the last good copy.
+- When a script, stylesheet or data file changes shape, change its version or cache key so a browser never mixes old and new copies.
+- Run the tests and a local preview before every push. A test that quietly skips counts as a failing one.
+- Secrets live only in the repo's secrets, never in code or committed files.
 
 ## Page rules
 
@@ -33,7 +54,7 @@ Layout
 - No blank space. Cards side by side are the same height and fill their row, a lone last card takes the full row, the footer stays at the bottom.
 - Cards stay a fixed size. Long lists page in place (‹ 1–8 of N ›), charts don't grow, no "Show all". Use one card with tabs or a switch instead of ragged grids or split pages.
 - Every page is about the same height at desktop width, roughly 1,500 to 1,850px. Fill a thin page with useful side cards or merge it with another, don't leave it short or stretch it long.
-- An empty chart or card drops out with one short line saying what's missing.
+- An empty chart or card drops out with one short line saying what's missing. A filter that leaves little data still fills the page, for example by showing every state together instead of a tab per state.
 - Nothing repeats on a page, matching text in a row wraps the same way, nothing overlaps at any width.
 - Cards show only what matters. Details already on an item's own page aren't repeated on its card.
 - A redesign is a proper rethink, never a patch.
@@ -42,21 +63,21 @@ Data
 - Accurate and consistent everywhere, no duplicates of one item, no stale states like a finished event still showing Live.
 - Everything updates by itself, and every fix has to hold for all items without me checking each one.
 - Show data on our own pages instead of linking out to other sites.
-- Don't show anything that doesn't work right now.
+- Don't show anything that doesn't work right now: no empty feature boxes, no video or live parts when nothing is live.
 
 Controls
-- Pickers and dropdowns are custom and good looking, with search and keyboard support, each item shown once and sensible defaults. Never the browser default.
+- Pickers and dropdowns are custom and good looking, with logos where they help, search and keyboard support, each item shown once and sensible defaults. Never the browser default.
 - No duplicate filters on a page.
 - Charts adapt to how much data there is and react to filters.
 - Rows and cards open their item on click.
-- Live parts move by themselves at a sensible speed.
+- Live parts move by themselves at a sensible speed, with controls where they help.
 - A loading animation only when a page really needs the time. Motion stays smooth.
 
 Look
 - Never generic or template looking.
 - The homepage is attractive and smart, not crowded or repetitive.
 - A polished footer with grouped page links.
-- Icons, logos and artwork are artistic and original. Show me a preview and get my OK before pushing any of them.
+- Icons, logos and artwork are artistic and original, never machine-made looking, and share images are rich, not bland. Show me a preview and get my OK before pushing any of them.
 
 Security
 - Strict security headers, right click and dev-tools shortcuts blocked, a console warning against pasting code.
@@ -64,11 +85,18 @@ Security
 
 ## Suggest these first
 
-Some choices depend on the site. For these, tell me in a line or two what you plan and wait for my OK: theme, a global filter, where data and logos come from, hiding inactive items, live features and refresh speed, video, and extras like share images.
+Some choices depend on the site. For these, tell me in a line or two what you plan and wait for my OK: theme, a global filter, where data and logos come from, hiding inactive items, live features and refresh speed, video, and extras like share images, spoiler-free mode, a season recap, add to calendar or RSS. Smart ideas are welcome too, pitch them at the start and wait for my OK.
 
-## This site
+# This site
 
 EnPassant is a chess site, live at en-passant.pages.dev.
+
+## How changes go live here
+
+- Improvements and fixes go on a descriptively named branch and into a PR, squash merged, branch deleted after. Each branch gets a preview at <branch>.en-passant.pages.dev.
+- Open, edit and merge PRs from the GitHub website, not from scripts or the API. PR titles are short and descriptions one or two lines. Auto-merge is on, so a PR can merge itself once checks pass.
+
+## Decisions
 
 - Theme is the Dazai look, Port Mafia dark by default and Detective Agency light.
 - The homepage keeps one featured game with the engine and a short list of other live events. Don't fill it with boards again.
@@ -77,5 +105,35 @@ EnPassant is a chess site, live at en-passant.pages.dev.
 - Lichess gets one request at a time, with a 60 second wait after a 429.
 - FIDE's rating list comes through the Worker relay because their site blocks GitHub runners.
 - No historical data work until the live site is solid.
+- Build in small updates, one area at a time.
 - Keep the licence notices for the pieces, chess.js and Stockfish.
 - Pipeline scripts also run on Python 3.10, so no backslashes inside f-string expressions.
+
+## Site map
+
+How it fits together: Cloudflare Pages serves the site folder as it is, plus functions/. Live games, broadcasts and the engine run in the visitor's browser, reading Lichess directly. GitHub Actions run the Python pipeline to save finished games, read FIDE's list and redraw the share image.
+
+Folders
+- site/: one html file per page, all written by pipeline/pages.py from one shared layout, so change the layout there, not in the html files.
+- site/assets/: one script per page (events.js for events.html and so on), plus the shared ones: board.js (the board and small helpers every live page uses), data.js (loaders for saved games and players), layout.js (pager, tabs and full last rows), frame.js (stats row and side rail every page uses), viewer.js (step-through game viewer), rating.js (FIDE rating maths), engine.js (Stockfish in a worker), broadcast.js (YouTube), sharecard.js, theme.js. vendor/ holds chess.js, engine/ Stockfish, pieces/ the piece set, each with its licence.
+- site/data/: rankings.json, players.json, prodigies.json, streams.json (event to official channel), games/YYYY-MM.json (saved finished games).
+- pipeline/: fide.py (rankings, players, prodigies), games.py (saves finished games), share.py (draws site/assets/share.png, fonts and base art in share/), pages.py (the html and sitemap).
+- functions/api/stream.js: finds a channel's live video id on click, only for channels in streams.json.
+- tests/: one test file per pipeline script.
+
+Workflows
+- Rankings: daily 04:41 UTC, reads FIDE's list through the relay, commits only when it changed, redraws the share image.
+- Games: every 6 hours, saves finished games, rebuilds pages and the share image.
+- Tests: on PRs and pushes.
+
+Running it
+- python pipeline/games.py, fide.py, share.py (needs Pillow), pages.py
+- python -m unittest discover -s tests
+- Any static server on site/.
+
+## Watch out for
+
+- The CSP lists every outside address the site uses (lichess.org, youtube-nocookie.com, wasm for the engine). A new outside call needs a CSP line, or it fails silently.
+- Lichess side lines and notes in finished games break chess.js, so PGN goes through cleanPgn first.
+- Player ids from FIDE's list are compared as the same type everywhere, a mismatch once marked every rankings row as new.
+- The Cloudflare dashboard editor auto-indents Worker code, so format the document before deploying.
