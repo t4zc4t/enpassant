@@ -514,7 +514,7 @@ async function online(ev) {
     cards.set(m, c);
     return c;
   }));
-  body.append(grid, pager(grid, { rows: 2, fill: true }), head, part);
+  body.append(grid, pager(grid, { rows: 3, fill: true }), head, part);
   const start = live || matches[matches.length - 1];
   pick(start, cards.get(start));
 
