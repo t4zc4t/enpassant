@@ -482,6 +482,7 @@ td.odds, td.sp-score { position: relative; min-width: 120px; }
 .cc-s.won { color: var(--pink); }
 .cc-split { display: flex; gap: 10px; font-size: 12px; color: var(--soft); white-space: nowrap; overflow: hidden; }
 .cc-part i { font-style: normal; color: var(--cyan); }
+.cc-games { grid-auto-rows: 42px; align-content: start; min-height: calc(8 * 42px + 7 * 8px); }
 .cc-dots { display: flex; flex-wrap: wrap; gap: 3px; min-height: 19px; }
 .cc-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--line-2); }
 .cc-dot.w { background: #5FB37C; }

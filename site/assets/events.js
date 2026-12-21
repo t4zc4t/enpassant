@@ -482,7 +482,7 @@ async function online(ev) {
 
   // the games of the picked match, under the bracket
   const head = el('h2', 'ev-h', 'Games');
-  const box = el('div', 'ev-games');
+  const box = el('div', 'ev-games cc-games');
   const part = el('div', 'ev-part');
   part.append(box);
   let picked = null;
@@ -503,7 +503,7 @@ async function online(ev) {
     box.style.minHeight = ''; delete box.dataset.fixed;
     part.querySelector('.pager')?.stop();
     part.querySelector('.pager')?.remove();
-    part.append(pager(box, { rows: 5, fill: true }));
+    part.append(pager(box, { rows: 8, fill: true }));
   };
 
   // every match, newest round first, paged in place so the card keeps one size
