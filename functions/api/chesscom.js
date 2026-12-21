@@ -107,7 +107,9 @@ export function tidyPgn(pgn, ev) {
   const names = new Map(ev.players);
   const tag = k => (new RegExp(`\\[${k} "([^"]*)"\\]`).exec(pgn) || [])[1] || '';
   const moves = pgn.slice(pgn.search(/\n\s*\n/)).trim();
-  const opening = tag('ECOUrl').split('/').pop().replace(/-/g, ' ').replace(/\s+\d.*$/, '');
+  // opening names come without apostrophes in the link, so the common ones get theirs back
+  const opening = tag('ECOUrl').split('/').pop().replace(/-/g, ' ').replace(/\s+\d.*$/, '')
+    .replace(/\b(King|Queen|Bishop|Alekhine|Philidor|Petrov|Owen|Bird|Larsen)s\b/g, "$1's");
   const head = [
     ['Event', ev.name],
     ['Date', tag('UTCDate') || tag('Date')],
