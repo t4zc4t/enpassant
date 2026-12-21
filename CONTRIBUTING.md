@@ -116,9 +116,11 @@ How it fits together: Cloudflare Pages serves the site folder as it is, plus fun
 
 Folders
 - site/: one html file per page, all written by pipeline/pages.py from one shared layout, so change the layout there, not in the html files.
-- site/assets/: one script per page (events.js for events.html and so on), plus the shared ones: board.js (the board and small helpers every live page uses), data.js (loaders for saved games and players), layout.js (pager, tabs and full last rows), frame.js (stats row and side rail every page uses), viewer.js (step-through game viewer), online.js (online events: their games and matches, used by events, game and the homepage), rating.js (FIDE rating maths), engine.js (Stockfish in a worker), broadcast.js (YouTube), sharecard.js, theme.js. vendor/ holds chess.js, engine/ Stockfish, pieces/ the piece set, each with its licence.
+- site/assets/: one script per page (events.js for events.html and so on), plus the shared ones: board.js (the board and small helpers every live page uses), data.js (loaders for saved games and players), layout.js (pager, tabs and full last rows), frame.js (stats row and side rail every page uses), viewer.js (step-through game viewer), online.js (online events: their games and matches, used by events, game and the homepage), rating.js (FIDE rating maths), engine.js (Stockfish in a worker), broadcast.js (YouTube), sharecard.js, theme.js, guard.js (right click, dev-tools shortcuts, console warning, same file as site-starter's). vendor/ holds chess.js, engine/ Stockfish, pieces/ the piece set, fonts/ the site's fonts, each with its licence.
 - site/data/: rankings.json, players.json, prodigies.json, streams.json (event to official channel), chesscom.json (online events: dates, parts, players' accounts), games/YYYY-MM.json (saved finished games).
-- pipeline/: fide.py (rankings, players, prodigies), games.py (saves finished games), share.py (draws site/assets/share.png, fonts and base art in share/), pages.py (the html and sitemap).
+- site/_headers: the security headers for every page and file. site/_routes.json: the only addresses that run our server code, everything else is served as a plain file.
+- pipeline/: fide.py (rankings, players, prodigies), games.py (saves finished games), share.py (draws site/assets/share.png, fonts and base art in share/), pages.py (the html and sitemap). requirements.txt pins Pillow by hash.
+- functions/api/_middleware.js: runs before both functions, sets their security headers, turns away other sites and hides error details.
 - functions/api/stream.js: finds a channel's live video id on click, only for channels in streams.json.
 - functions/api/chesscom.js: an online event's games for one month, or one game's moves, from Chess.com's public API. The months rule (monthsOf) lives here and in online.js, change both together.
 - tests/: one test file per pipeline script.
@@ -135,7 +137,10 @@ Running it
 
 ## Watch out for
 
-- The CSP lists every outside address the site uses (lichess.org, youtube-nocookie.com, wasm for the engine). A new outside call needs a CSP line, or it fails silently.
+- The CSP lists every outside address the site uses (lichess.org/api/ and youtube-nocookie.com/embed/). A new outside call needs a CSP line, or it fails silently.
+- Pages may not write HTML from text (innerHTML and the like), the CSP's trusted types block it. Build elements with el() and icon() from board.js. Only the engine's worker may run wasm, under its own rule in _headers.
+- site/_headers doesn't reach functions, their headers are in functions/api/_middleware.js. A new function also needs its address in site/_routes.json.
+- Ids from the address go through isId, and rounds and events through roundData or tourData in board.js, which open official events only. Links from Lichess data go through lichessLink.
 - Lichess side lines and notes in finished games break chess.js, so PGN goes through cleanPgn first.
 - Player ids from FIDE's list are compared as the same type everywhere, a mismatch once marked every rankings row as new.
 - The Cloudflare dashboard editor auto-indents Worker code, so format the document before deploying.
@@ -155,3 +160,4 @@ Running it
 - 2026-12-21: Speed Chess Championship added through Chess.com's public API and our own server function, since it isn't on Lichess. No other free source has its live moves, so the live part is the official stream plus each game played through as soon as it's finished.
 - 2026-12-21: Footer line naming data sources removed, it broke the no-sources rule.
 - 2026-12-22: Homepage watch and open buttons go to the game page, the video plays there, full width. While an online match is on, its game pages carry the stream too.
+- 2026-12-22: Security pass on the whole site: stricter headers, fonts served from our own site, the video player boxed in, right click and dev-tools shortcuts blocked, server functions answer our own pages only.

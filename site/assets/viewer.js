@@ -1,6 +1,6 @@
 // a game you can step through: board, controls, every move explained, the full move list
 import { Chess } from '/assets/vendor/chess.js';
-import { Board, START, el, nice, fmtClock, fmtSpan, slideFor } from '/assets/board.js';
+import { Board, START, el, icon, nice, fmtClock, fmtSpan, slideFor } from '/assets/board.js';
 import { Engine, chances, evalText } from '/assets/engine.js';
 
 const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -96,23 +96,12 @@ const ICONS = {
   last: 'M16 5h2v14h-2zM14.5 12 6 19V5z',
 };
 
-function icon(name) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', ICONS[name]);
-  svg.append(path);
-  return svg;
-}
-
 function button(name, label) {
   const b = el('button', 'vw-btn');
   b.type = 'button';
   b.title = label;
   b.setAttribute('aria-label', label);
-  b.append(icon(name));
+  b.append(icon(ICONS[name], 24));
   return b;
 }
 
@@ -481,7 +470,7 @@ export class Viewer {
     this.btn.first.disabled = this.btn.prev.disabled = i === 0;
     this.btn.next.disabled = this.btn.last.disabled = i === n;
     this.btn.play.disabled = i === n && !this.timer;
-    this.btn.play.replaceChildren(icon(this.timer ? 'pause' : 'play'));
+    this.btn.play.replaceChildren(icon(ICONS[this.timer ? 'pause' : 'play'], 24));
     this.btn.play.setAttribute('aria-label', this.timer ? 'Pause' : 'Play through the moves');
     const behind = n - i;
     this.liveBtn.hidden = !(this.live && behind > 0);

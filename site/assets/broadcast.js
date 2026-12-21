@@ -67,6 +67,8 @@ function play(host, stream, video) {
   const frame = el('iframe', 'watch-frame');
   frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video)}?autoplay=1&rel=0`;
   frame.title = `${stream.name} live broadcast`;
+  // the player can play, go full screen and open YouTube in a new tab, but never move or touch this page
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');
   frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   frame.allowFullscreen = true;
   frame.referrerPolicy = 'strict-origin-when-cross-origin';

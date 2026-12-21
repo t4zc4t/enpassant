@@ -1,6 +1,11 @@
 // Stockfish running in the visitor's own browser, one position at a time
 const PATH = '/assets/engine/stockfish-19-lite-single.js';
 
+// the page's security policy lets this one script start a worker and nothing else
+const script = window.trustedTypes
+  ? window.trustedTypes.createPolicy('engine', { createScriptURL: () => PATH }).createScriptURL('')
+  : PATH;
+
 export class Engine {
   constructor({ depth = 16 } = {}) {
     this.depth = depth;
@@ -8,7 +13,7 @@ export class Engine {
     this.busy = null;         // the job being searched
     this.next = null;         // the job waiting its turn
     this.ready = false;
-    this.worker = new Worker(PATH);
+    this.worker = new Worker(script);
     this.worker.onmessage = e => this.line(String(e.data));
     this.worker.onerror = () => { this.failed = true; };
     this.send('uci');

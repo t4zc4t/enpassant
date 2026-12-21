@@ -5,6 +5,7 @@ const UA = 'EnPassant (en-passant.pages.dev)';
 const LIVE_SECONDS = 30;
 const PAST_SECONDS = 6 * 3600;
 const GOOD_SECONDS = 86400;
+const PATIENCE = 8000;   // ms to wait for one answer
 
 export async function onRequestGet({ request, env, waitUntil }) {
   const url = new URL(request.url);
@@ -20,14 +21,19 @@ export async function onRequestGet({ request, env, waitUntil }) {
     // both players: one archive can be a few minutes behind the other
     const users = q.getAll('user').map(u => u.toLowerCase()).slice(0, 2);
     if (!/^\d{6,15}$/.test(gid) || !users.length || !users.every(u => ev.players.some(p => p[0] === u))) return reply({ error: 'unknown' }, 404, 60);
+    // a finished game never changes, and one that isn't there is only looked for again after a short wait
+    const gameKey = new Request(`${url.origin}/api/chesscom?event=${ev.id}&month=${month}&game=${gid}&user=${users.join()}`);
+    const had = await caches.default.match(gameKey);
+    if (had) return had;
     let g = null;
     for (const user of users) {
       const list = await archive(user, month, current);
-      g = list && list.find(x => idOf(x) === gid);
+      g = list && list.find(x => idOf(x) === gid && belongs(x, ev));
       if (g) break;
     }
-    if (!g) return reply({ error: 'missing' }, 404, LIVE_SECONDS);
-    return reply({ pgn: tidyPgn(g.pgn, ev) }, 200, current ? LIVE_SECONDS : PAST_SECONDS);
+    const res = g?.pgn ? reply({ pgn: tidyPgn(g.pgn, ev) }, 200, PAST_SECONDS) : reply({ error: 'missing' }, 404, LIVE_SECONDS);
+    waitUntil(caches.default.put(gameKey, res.clone()));
+    return res;
   }
 
   const cache = caches.default;
@@ -37,7 +43,6 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (hit) return hit;
 
   // one player at a time, the way the API asks to be used
-  const names = new Map(ev.players);
   const seen = new Map();
   let partial = false;
   for (const [user] of ev.players) {
@@ -45,13 +50,11 @@ export async function onRequestGet({ request, env, waitUntil }) {
     if (!list) { partial = true; continue; }
     for (const g of list) {
       const w = g.white.username.toLowerCase(), b = g.black.username.toLowerCase();
-      if (!names.has(w) || !names.has(b) || g.rules !== 'chess' || g.tournament || g.match) continue;
-      const end = g.end_time * 1000;
-      if (end < Date.parse(ev.start) || end > Date.parse(ev.end) + 86400000) continue;
+      if (!belongs(g, ev)) continue;
       seen.set(idOf(g), {
         id: idOf(g), w, b, tc: g.time_control,
         res: g.white.result === 'win' ? '1-0' : g.black.result === 'win' ? '0-1' : '1/2-1/2',
-        start: startOf(g.pgn), end,
+        start: startOf(g.pgn), end: g.end_time * 1000,
       });
     }
   }
@@ -60,13 +63,22 @@ export async function onRequestGet({ request, env, waitUntil }) {
   // a failed read never replaces a full one: fall back to the last complete answer
   if (partial) {
     const good = await cache.match(goodKey);
-    if (good) return reply(await good.json(), 200, LIVE_SECONDS);
-    return reply({ games, partial: true }, 200, LIVE_SECONDS);
+    const res = good ? reply(await good.json(), 200, LIVE_SECONDS) : reply({ games, partial: true }, 200, LIVE_SECONDS);
+    waitUntil(cache.put(key, res.clone()));
+    return res;
   }
   const res = reply({ games }, 200, current ? LIVE_SECONDS : PAST_SECONDS);
   waitUntil(cache.put(key, res.clone()));
   waitUntil(cache.put(goodKey, reply({ games }, 200, GOOD_SECONDS)));
   return res;
+}
+
+// a plain game between two of the event's players while it was on
+function belongs(g, ev) {
+  const inIt = side => ev.players.some(p => p[0] === side.username.toLowerCase());
+  const end = g.end_time * 1000;
+  return inIt(g.white) && inIt(g.black) && g.rules === 'chess' && !g.tournament && !g.match &&
+    end >= Date.parse(ev.start) && end <= Date.parse(ev.end) + 86400000;
 }
 
 // months the event has run in so far, as YYYY-MM
@@ -86,6 +98,7 @@ async function archive(user, month, current) {
   try {
     const r = await fetch(`${API}/${user}/games/${y}/${m}`, {
       headers: { 'User-Agent': UA, Accept: 'application/json' },
+      signal: AbortSignal.timeout(PATIENCE),
       cf: { cacheTtl: current ? 20 : PAST_SECONDS, cacheEverything: true },
     });
     if (!r.ok) return r.status === 404 ? [] : null;
@@ -120,7 +133,7 @@ export function tidyPgn(pgn, ev) {
     ['ECO', tag('ECO')],
     ['Opening', opening],
   ].filter(([, v]) => v);
-  return head.map(([k, v]) => `[${k} "${v.replace(/"/g, "'")}"]`).join('\n') + '\n\n' + moves + '\n';
+  return head.map(([k, v]) => `[${k} "${v.replace(/[\r\n\\]+/g, ' ').replace(/"/g, "'")}"]`).join('\n') + '\n\n' + moves + '\n';
 }
 
 function reply(body, status, seconds) {

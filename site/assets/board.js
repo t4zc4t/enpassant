@@ -26,6 +26,35 @@ export const eventName = b => b.tour.name.split(' | ')[0];
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const gameLink = (roundId, gameId) => `/game?round=${encodeURIComponent(roundId)}&game=${encodeURIComponent(gameId)}`;
 
+// a one-path icon
+export function icon(d, size) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', d);
+  svg.append(path);
+  return svg;
+}
+
+const ID = /^[A-Za-z0-9]{8}$/;
+export const isId = id => ID.test(id || '');
+
+// anyone can make a study or a broadcast on Lichess, so only official events (the ones with a tier) open here
+const official = d => { if (!d.tour?.tier) throw new Error('unknown'); return d; };
+export async function roundData(id) {
+  if (!isId(id)) throw new Error('unknown');
+  return official(await get(`${API}/broadcast/-/-/${id}`));
+}
+export async function tourData(id) {
+  if (!isId(id)) throw new Error('unknown');
+  return official(await get(`${API}/broadcast/${id}`));
+}
+
+// links that come with the data only ever lead to Lichess
+export const lichessLink = url => (/^https:\/\/lichess\.org\//.test(url || '') ? url : null);
+
 export async function get(url, type = 'json') {
   const r = await fetch(url, { headers: { Accept: type === 'json' ? 'application/json' : 'application/x-chess-pgn' } });
   if (!r.ok) throw new Error(r.status);

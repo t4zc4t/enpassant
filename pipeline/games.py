@@ -72,7 +72,7 @@ def parse(text, round_id, tour_id, round_day=None):
         return None
     url = tags.get("GameURL") or tags.get("Site") or ""
     game_id = url.rstrip("/").rsplit("/", 1)[-1]
-    if not game_id:
+    if not re.fullmatch(r"[A-Za-z0-9]{8}", game_id):
         return None
     moves = "\n".join(l for l in text.splitlines() if not l.startswith("["))
 

@@ -1,10 +1,8 @@
 // paging in place and full last rows, shared by the pages
-import { el } from '/assets/board.js';
+import { el, icon } from '/assets/board.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const spots = new Map();   // page we were on, by key, so a refresh keeps it
-
-const arrow = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
 
 // how many columns a grid has right now
 // auto-fit folds empty tracks to 0px, so only count the ones with width
@@ -48,8 +46,14 @@ export function pager(box, { per = 10, rows = 0, key = '', fill = false, cols = 
   let n = size();
   let at = key ? spots.get(key) || 0 : 0;
   const pg = el('div', 'pager');
-  pg.innerHTML = `<button type="button" aria-label="Previous">${arrow('M10 3 5 8l5 5')}</button><span class="pg-at"></span><span class="pg-of"></span><button type="button" aria-label="Next">${arrow('m6 3 5 5-5 5')}</button>`;
-  const [prev, next] = pg.querySelectorAll('button');
+  const [prev, next] = [['Previous', 'M10 3 5 8l5 5'], ['Next', 'm6 3 5 5-5 5']].map(([label, d]) => {
+    const b = el('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    b.append(icon(d, 16));
+    return b;
+  });
+  pg.append(prev, el('span', 'pg-at'), el('span', 'pg-of'), next);
 
   const show = (step = 0) => {
     const list = items();

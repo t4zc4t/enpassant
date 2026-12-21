@@ -133,9 +133,6 @@ PAGES = {
     },
 }
 
-FONTS = ("https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800"
-         "&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap")
-
 
 def live_block(boards, heading, more_link):
     link = '<a class="text-link" href="/live">Every live board</a>' if more_link else ""
@@ -233,11 +230,9 @@ def head(title, desc, path, index=True):
 <meta name="description" content="{esc(desc)}">
 <meta name="theme-color" content="#0B0909">{robots}
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="{FONTS}" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 <script src="/assets/theme.js"></script>
+<script type="module" src="/assets/guard.js"></script>
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{NAME}">
@@ -355,7 +350,7 @@ def hub_upsets(games):
     rows = []
     for gap, g, won in upsets_now(games):
         winner, loser = (g["w"], g["b"]) if won else (g["b"], g["w"])
-        href = f"/game?round={g['r']}&amp;game={g['g']}"
+        href = f"/game?round={esc(g['r'])}&amp;game={esc(g['g'])}"
         rows.append(f"""        <a class="hub-row" href="{href}">
           <span class="hub-big mono">+{gap}</span>
           <span class="hub-what"><b>{esc(first_last(winner))}</b> beat {esc(first_last(loser))}<small>{esc(g['event'].split(' | ')[0])}</small></span>
