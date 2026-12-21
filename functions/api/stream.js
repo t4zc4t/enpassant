@@ -28,15 +28,33 @@ export async function onRequestGet({ request, env, waitUntil }) {
     } catch { /* tried again, then the last answer stands in */ }
   }
 
-  // no real answer: the last live video found in the past few minutes stands in
+  // no real answer: the last live video found in the past few minutes stands in,
+  // or else the channel's newest video from the last few hours, not known to be live
   if (!answered) {
     const good = await cache.match(goodKey);
     if (good) return reply(await good.json(), 200, 20);
+    const latest = await newest(channel);
+    const res = reply({ video: latest?.video || null, title: latest?.title || null, live: null }, 200, 30);
+    waitUntil(cache.put(key, res.clone()));
+    return res;
   }
-  const res = reply({ video, title }, 200, video ? CACHE_SECONDS : 20);
+  const res = reply({ video, title, live: !!video }, 200, video ? CACHE_SECONDS : 20);
   waitUntil(cache.put(key, res.clone()));
-  if (video) waitUntil(cache.put(goodKey, reply({ video, title }, 200, KEEP_SECONDS)));
+  if (video) waitUntil(cache.put(goodKey, reply({ video, title, live: true }, 200, KEEP_SECONDS)));
   return res;
+}
+
+// the channel's feed lists its newest videos, a live one included once it's scheduled
+async function newest(channel) {
+  try {
+    const xml = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel}`).then(r => r.text());
+    const entry = xml.split('<entry>')[1] || '';
+    const video = (/<yt:videoId>([\w-]{11})<\/yt:videoId>/.exec(entry) || [])[1];
+    const title = (/<title>([^<]{1,200})<\/title>/.exec(entry) || [])[1];
+    const when = Date.parse((/<published>([^<]+)<\/published>/.exec(entry) || [])[1] || '');
+    if (!video || !(Date.now() - when < 12 * 3600000)) return null;
+    return { video, title: title.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"') };
+  } catch { return null; }
 }
 
 export function videoFrom(page) {

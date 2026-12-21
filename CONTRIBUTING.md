@@ -141,6 +141,7 @@ Running it
 - The Cloudflare dashboard editor auto-indents Worker code, so format the document before deploying.
 - Chess.com's game headers say only "Live Chess", so online matches are found by who played whom and when. A new online event needs its players' accounts in chesscom.json, checked against their profile names.
 - Chess.com's public game lists can run half an hour behind and differ from one read to the next, so a game's moves are looked up in both players' archives, the homepage falls back to the game before, and a match counts as on when the official stream's title names both players.
+- YouTube sometimes answers our server with a check page instead of the channel's live page, so stream.js tries twice, then uses the last live video it found, then the channel's feed (newest video, not known to be live).
 - A paged grid of live boards lays its own columns out per page (pager cols and onShow), so a short last page spreads over the row instead of stretching one board.
 
 ## Decisions log

@@ -120,8 +120,11 @@ export async function liveOf(ev, matches) {
     const on = ev.players.filter(([, name]) => new RegExp(`\\b${plain(short(name))}\\b`).test(title)).map(p => p[0]);
     if (on.length === 2) {
       const pair = m => [m.a, m.b].sort().join() === [...on].sort().join();
-      const m = [...matches].reverse().find(x => pair(x) && Date.now() - x.to < 6 * 3600000);
+      // when the stream can't be checked, its newest video only counts with a game in the last 90 minutes
+      const recent = now.live ? 6 * 3600000 : 90 * 60000;
+      const m = [...matches].reverse().find(x => pair(x) && Date.now() - x.to < recent);
       if (m) { m.live = true; return m; }
+      if (!now.live) return liveMatch(matches);
       // the match has started but no game is in the lists yet
       const names = new Map(ev.players);
       const round = Math.max(...on.map(u => matches.filter(x => x.a === u || x.b === u).length));
