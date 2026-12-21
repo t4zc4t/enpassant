@@ -34,7 +34,7 @@ function button(host, stream, video) {
   const box = el('div', 'watch');
   const start = el('button', 'btn btn-solid watch-btn');
   start.type = 'button';
-  start.append(el('span', 'watch-icon'), `Watch ${stream.name}'s broadcast`);
+  start.append(el('span', 'watch-icon'), 'Watch the live broadcast');
   box.append(start, away);
   host.replaceChildren(box);
   host.hidden = false;

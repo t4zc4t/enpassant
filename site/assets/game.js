@@ -4,6 +4,7 @@ import { Viewer, readGame } from '/assets/viewer.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
 import { ClockChart } from '/assets/clocks.js';
 import { shareButton } from '/assets/sharecard.js';
+import { onlineEvents, eventGames, matchesOf, gameUrl, gamePgn, eventHref } from '/assets/online.js';
 
 const page = document.getElementById('game');
 const params = new URLSearchParams(location.search);
@@ -55,7 +56,46 @@ async function others() {
   } catch (e) { /* the page works without it */ }
 }
 
+// a finished game from an online knockout, with the rest of its match to hop between
+async function onlineGame() {
+  const evId = params.get('cc'), gid = params.get('g') || '', month = params.get('m') || '', user = params.get('u') || '';
+  const ev = (await onlineEvents()).find(e => e.id === evId);
+  if (!ev || !/^\d{6,15}$/.test(gid) || !/^\d{4}-\d{2}$/.test(month)) return fail('This link is missing the game it should open.');
+  let game;
+  try { game = readGame(await gamePgn(ev, gid, month, user)); }
+  catch (e) { return fail("This game couldn't be loaded just now."); }
+  const h = game.headers;
+  document.title = `${nice(h.White)} vs ${nice(h.Black)} · EnPassant`;
+  head.title.textContent = `${short(h.White)} vs ${short(h.Black)}`;
+  head.event.textContent = ev.name;
+  head.event.href = eventHref(ev);
+  status(h, false);
+  page.querySelector('.game-clock').classList.add('spoil');
+  const viewer = new Viewer(page.querySelector('.game-viewer'), { speed: 1500, engine: true });
+  const clocks = new ClockChart(page.querySelector('.game-clock'), i => { viewer.stop(); viewer.go(i); });
+  viewer.onPaint = (i, g) => clocks.show(i, g);
+  shareButton(page.querySelector('.game-share'), () => ({ game: viewer.game, index: viewer.index, live: false, link: location.href }));
+  viewer.load(game, { at: 'end' });
+  page.classList.add('ready');
+  try {
+    const m = matchesOf(ev, await eventGames(ev)).find(x => x.games.some(g => g.id === gid));
+    if (!m) return;
+    const g = m.games.find(x => x.id === gid);
+    head.event.textContent = `${ev.name} · ${m.roundName} · game ${g.n}, ${g.part}`;
+    const box = page.querySelector('.game-others');
+    box.querySelector('.panel-title').textContent = 'Other games in this match';
+    box.querySelector('.game-others-list').replaceChildren(...m.games.filter(x => x.id !== gid).map(x => {
+      const a = el('a', 'chip-link');
+      a.href = gameUrl(ev, x);
+      a.append(el('span', '', `Game ${x.n}`), el('b', 'mono', x.part));
+      return a;
+    }));
+    box.hidden = false;
+  } catch (e) { /* the page works without it */ }
+}
+
 (async () => {
+  if (params.has('cc')) return onlineGame();
   if (!ok(roundId) || !ok(gameId)) return fail('This link is missing the game it should open.');
   const url = `${API}/study/${roundId}/${gameId}.pgn?clocks=true`;
   let game;

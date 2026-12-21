@@ -12,6 +12,14 @@ The events page lists the top events on right now (Lichess's own top tiers, plus
 
 Each player's win chance comes from playing the rest of the event out 8,000 times. Every game left is decided at random by both ratings: the Elo expectation sets who is more likely to win, and the draw chance starts from a rate that grows with the players' strength (lower in rapid and blitz) and then leans towards the event's own draw rate as games come in. Round robins know exactly who still has to play whom; Swiss events are paired each round by score among players who haven't met; a level match goes to tiebreaks won by the higher-rated player more often. A shared first place splits the share. The arrow next to a chance is how much it moved since the round before. Odds only show when every board of the event is broadcast; for big opens that only show the top boards the table is marked partial, and knockouts and team events just list their rounds.
 
+## Online events
+
+Online knockouts that aren't broadcast on Lichess, like the Speed Chess Championship, are listed in `site/data/chesscom.json`: the event, its dates, its parts (time control, label and length in minutes) and the players' Chess.com accounts. A Cloudflare Pages Function (`functions/api/chesscom.js`) reads those players' monthly game archives from Chess.com's public API, one player at a time, and answers with the games played between two of them during the event. Finished months are kept at the edge for six hours and the current month for 30 seconds; nothing is written to the repo. If a read fails, the last complete answer is served instead.
+
+In the browser (`site/assets/online.js`) the games become matches: games between the same two players with less than six hours between them are one match, and a match has to open with the first part's time control, so casual games don't count. The round is how many matches the pair have already played. A match counts as on while games keep arriving (the last one ended under 30 minutes ago), until the last part has run its full length with someone ahead.
+
+Chess.com's public API only has games once they're finished, usually within a few minutes, so there are no moving boards for these events. While a match is on, the homepage board plays each new game through as soon as it's in, then the next one, and the official stream button shows while the channel is live. The events list gets a card for the event and its page shows every match by round, with the score of each part and every game, each opening in the game viewer.
+
 ## Live ratings
 
 The live ratings page lists every rated player in the events on now with their FIDE rating change so far, the change from their latest round, and what a win, draw or loss would mean in a game still being played. Clicking a row shows the change round by round. The India view keeps only players with the IND federation; Indian events load first.
@@ -63,7 +71,7 @@ The "No spoilers" button in the header hides results everywhere until you click 
 
 ## Official broadcast video
 
-For events with an official YouTube broadcast (FIDE's own events for now, listed in `site/data/streams.json`), the game page and the homepage get a "Watch the broadcast" button while a game is live. The player comes from YouTube's privacy-enhanced mode (youtube-nocookie.com), and nothing from YouTube loads until someone presses the button, so visitors who don't watch never touch YouTube. No YouTube script or API key is used. YouTube's embed for "a channel's current live stream" no longer plays, so on the click a small Cloudflare Pages Function (`functions/api/stream.js`) reads the channel's live page on the server, picks out the video that's live and the page embeds that video. It only answers for channels in `streams.json`, keeps the answer for a minute, and passes nothing about the visitor on. The site's security policy allows frames from youtube-nocookie.com only. Between games it's only a link to the channel. Nothing is ever restreamed; ads, if any, are YouTube's and depend on the channel.
+For events with an official YouTube broadcast (FIDE's own events and the Speed Chess Championship, listed in `site/data/streams.json`), the game page and the homepage get a "Watch the live broadcast" button while a game is live. The player comes from YouTube's privacy-enhanced mode (youtube-nocookie.com), and nothing from YouTube loads until someone presses the button, so visitors who don't watch never touch YouTube. No YouTube script or API key is used. YouTube's embed for "a channel's current live stream" no longer plays, so on the click a small Cloudflare Pages Function (`functions/api/stream.js`) reads the channel's live page on the server, picks out the video that's live and the page embeds that video. It only answers for channels in `streams.json`, keeps the answer for a minute, and passes nothing about the visitor on. The site's security policy allows frames from youtube-nocookie.com only. Between games it's only a link to the channel. Nothing is ever restreamed; ads, if any, are YouTube's and depend on the channel.
 
 ## Running it locally
 
@@ -87,7 +95,7 @@ In the table, Games is the number of rated games in the last rating period. Juni
 
 ## Data
 
-Ratings come from FIDE's rating lists and games from Lichess broadcasts. Nothing is stored from Chess.com.
+Ratings come from FIDE's rating lists and games from Lichess broadcasts. Online events come from Chess.com's public API, read live and never stored.
 
 ## Credits
 

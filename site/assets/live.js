@@ -5,6 +5,7 @@ import { Viewer, readGame } from '/assets/viewer.js';
 import { fillRows, pager } from '/assets/layout.js';
 import { stats } from '/assets/frame.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
+import { onlineLive, eventGames, matchesOf, gameUrl, gamePgn, eventHref, monthOf, scoreLine } from '/assets/online.js';
 
 // birth years for junior K, loaded only once a finished game needs them
 let born = null;
@@ -20,7 +21,7 @@ const gameIdOf = h => (h.GameURL || '').split('/').pop();
 /* ---------------- the featured game ---------------- */
 
 const stage = document.getElementById('stage');
-const S = { info: null, viewer: null, nextAt: null };
+const S = { info: null, viewer: null, nextAt: null, online: false };
 
 function pickFeatured(top) {
   const active = (top.active || []).filter(b => b.round && human(b));
@@ -127,6 +128,45 @@ async function startStage(top) {
   stage.classList.add('ready');
 }
 
+// an online match: each game plays through on the board as soon as it's finished, then the next one
+async function startOnline({ ev, m }) {
+  const evLink = stage.querySelector('.stage-event');
+  evLink.textContent = ev.name;
+  evLink.href = eventHref(ev);
+  S.viewer = new Viewer(stage.querySelector('.stage-viewer'), { speed: 1500, engine: true });
+  streamFor(ev.name).then(s => watchPanel(stage.querySelector('.stage-watch'), s, true));
+  const same = x => x.a === m.a && x.b === m.b && x.from === m.from;
+  const label = (match, g) => stageText(match.live
+    ? [el('span', 'tag live', 'Live'), el('span', '', `${match.roundName} · game ${g.n}, ${g.part}`), el('span', 'spoil mono', scoreLine(match.sa, match.sb))]
+    : [el('span', 'tag', 'Finished'), el('span', '', match.roundName), el('span', 'spoil mono', scoreLine(match.sa, match.sb))]);
+  let shown = null;
+  let latest = m;
+  const show = async match => {
+    const g = match.games[match.games.length - 1];
+    const game = readGame(await gamePgn(ev, g.id, monthOf(g), g.w));
+    shown = g.id;
+    stage.querySelector('.stage-title').textContent = `${short(match.nameA)} vs ${short(match.nameB)}`;
+    stage.querySelector('.stage-open').href = gameUrl(ev, g);
+    label(match, g);
+    S.viewer.load(game, { at: 'start' });
+    S.viewer.play();
+  };
+  await show(m);
+  stage.classList.add('ready');
+  const poll = async () => {
+    if (!document.hidden) {
+      try { latest = matchesOf(ev, await eventGames(ev, { fresh: true })).find(same) || latest; } catch (e) { /* next time */ }
+    }
+    const last = latest.games[latest.games.length - 1];
+    // a newer game waits until the one on the board has played through, unless someone is stepping through it
+    const idle = !S.viewer.timer && S.viewer.index === S.viewer.game.steps.length;
+    if (last.id !== shown && idle) await show(latest).catch(() => {});
+    else if (last.id === shown) label(latest, last);
+    if (latest.live || last.id !== shown) setTimeout(poll, 30000);
+  };
+  setTimeout(poll, 30000);
+}
+
 setInterval(() => {
   const c = stage && stage.querySelector('.stage-status .count');
   if (c && S.nextAt) c.textContent = untilText(S.nextAt);
@@ -136,15 +176,25 @@ setInterval(() => {
 
 const onNow = document.getElementById('live-now');
 
-function fillOnNow(top) {
+function fillOnNow(top, on) {
   if (!onNow) return;
   const skip = S.info && S.info.tour.id;
-  const live = (top.active || []).filter(b => b.round && b.round.ongoing && human(b) && (b.tour.tier || 0) >= 3 && b.tour.id !== skip)
+  const live = (top?.active || []).filter(b => b.round && b.round.ongoing && human(b) && (b.tour.tier || 0) >= 3 && b.tour.id !== skip)
     .sort((a, b) => (b.tour.tier || 0) - (a.tour.tier || 0)).slice(0, 4);
-  const soon = (top.upcoming || []).filter(b => human(b) && (b.tour.tier || 0) >= 4).slice(0, 4 - live.length);
-  const rows = [...live.map(b => [b, true]), ...(live.length ? [] : soon.map(b => [b, false]))];
-  if (!rows.length) return;
-  onNow.querySelector('.ln-list').replaceChildren(...rows.map(([b, isLive]) => {
+  // an online match goes first, unless the big board already shows it
+  const extra = [];
+  if (on && !S.online) {
+    const a = el('a', 'ln-row');
+    a.href = eventHref(on.ev);
+    a.append(el('span', 'tag live', 'Live'), el('span', 'ln-name', on.ev.name),
+      el('span', 'ln-round', `${on.m.roundName}: ${short(on.m.nameA)} vs ${short(on.m.nameB)}`));
+    extra.push(a);
+    live.splice(3);
+  }
+  const soon = (top?.upcoming || []).filter(b => human(b) && (b.tour.tier || 0) >= 4).slice(0, 4 - live.length - extra.length);
+  const rows = [...live.map(b => [b, true]), ...(live.length || extra.length ? [] : soon.map(b => [b, false]))];
+  if (!rows.length && !extra.length) return;
+  onNow.querySelector('.ln-list').replaceChildren(...extra, ...rows.map(([b, isLive]) => {
     const a = el('a', 'ln-row');
     a.href = `/events?id=${b.tour.id}`;
     a.append(el('span', isLive ? 'tag live' : 'tag', isLive ? 'Live' : 'Soon'),
@@ -152,7 +202,7 @@ function fillOnNow(top) {
       el('span', 'ln-round', isLive ? (b.round?.name || '') : (b.tour.dates ? 'in ' + untilText(b.tour.dates[0]) : '')));
     return a;
   }));
-  if (!live.length) onNow.querySelector('h2').textContent = 'Coming up';
+  if (!live.length && !extra.length) onNow.querySelector('h2').textContent = 'Coming up';
   onNow.hidden = false;
 }
 
@@ -327,14 +377,24 @@ async function gridLoop(top) {
 }
 
 (async () => {
-  let top = null;
-  try { top = await get(`${B}/top`); } catch (e) { /* handled below */ }
+  let top = null, on = null;
+  [top, on] = await Promise.all([
+    get(`${B}/top`).catch(() => null),
+    stage ? onlineLive().catch(() => null) : null,
+  ]);
   if (stage) {
-    if (top) {
+    const pick = top && pickFeatured(top);
+    const broken = () => { stage.classList.add('ready'); stageText([el('span', '', "Couldn't load this game just now.")]); };
+    // a title match keeps the big board; otherwise a live online match takes it
+    if (on && !(pick && /world chess championship|candidates/i.test(pick.tour.name))) {
+      S.online = true;
+      fillOnNow(top, on);
+      startOnline(on).catch(broken);
+    } else if (top) {
       // the featured pick is known straight away, so the grid can skip it
-      S.info = pickFeatured(top);
-      fillOnNow(top);
-      startStage(top).catch(() => { stage.classList.add('ready'); stageText([el('span', '', "Couldn't load this game just now.")]); });
+      S.info = pick;
+      fillOnNow(top, on);
+      startStage(top).catch(broken);
     } else {
       stage.hidden = true;
     }

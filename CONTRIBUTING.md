@@ -100,9 +100,9 @@ EnPassant is a chess site, live at en-passant.pages.dev.
 ## Decisions
 
 - Theme is the Dazai look, Port Mafia dark by default and Detective Agency light.
-- The homepage keeps one featured game with the engine and a short list of other live events. Don't fill it with boards again.
+- The homepage keeps one featured game with the engine and a short list of other live events. Don't fill it with boards again. A live online match takes the featured board unless a title match is on.
 - YouTube is the only video, privacy mode, loaded on click, and shown only while the round is live and the channel is streaming.
-- Chess.com only through free live lookups within its terms, nothing stored.
+- Chess.com only through free live lookups within its terms, nothing stored. Online events (site/data/chesscom.json) come from its public API through our own server function, which caches a month's games for 30 seconds while it's current. Its live moves aren't public, so these events get no moving board: the live part is the official stream, and each game plays through on the homepage board once it's finished.
 - Lichess gets one request at a time, with a 60 second wait after a 429.
 - FIDE's rating list comes through the Worker relay because their site blocks GitHub runners.
 - No historical data work until the live site is solid.
@@ -116,10 +116,11 @@ How it fits together: Cloudflare Pages serves the site folder as it is, plus fun
 
 Folders
 - site/: one html file per page, all written by pipeline/pages.py from one shared layout, so change the layout there, not in the html files.
-- site/assets/: one script per page (events.js for events.html and so on), plus the shared ones: board.js (the board and small helpers every live page uses), data.js (loaders for saved games and players), layout.js (pager, tabs and full last rows), frame.js (stats row and side rail every page uses), viewer.js (step-through game viewer), rating.js (FIDE rating maths), engine.js (Stockfish in a worker), broadcast.js (YouTube), sharecard.js, theme.js. vendor/ holds chess.js, engine/ Stockfish, pieces/ the piece set, each with its licence.
-- site/data/: rankings.json, players.json, prodigies.json, streams.json (event to official channel), games/YYYY-MM.json (saved finished games).
+- site/assets/: one script per page (events.js for events.html and so on), plus the shared ones: board.js (the board and small helpers every live page uses), data.js (loaders for saved games and players), layout.js (pager, tabs and full last rows), frame.js (stats row and side rail every page uses), viewer.js (step-through game viewer), online.js (online events: their games and matches, used by events, game and the homepage), rating.js (FIDE rating maths), engine.js (Stockfish in a worker), broadcast.js (YouTube), sharecard.js, theme.js. vendor/ holds chess.js, engine/ Stockfish, pieces/ the piece set, each with its licence.
+- site/data/: rankings.json, players.json, prodigies.json, streams.json (event to official channel), chesscom.json (online events: dates, parts, players' accounts), games/YYYY-MM.json (saved finished games).
 - pipeline/: fide.py (rankings, players, prodigies), games.py (saves finished games), share.py (draws site/assets/share.png, fonts and base art in share/), pages.py (the html and sitemap).
 - functions/api/stream.js: finds a channel's live video id on click, only for channels in streams.json.
+- functions/api/chesscom.js: an online event's games for one month, or one game's moves, from Chess.com's public API. The months rule (monthsOf) lives here and in online.js, change both together.
 - tests/: one test file per pipeline script.
 
 Workflows
@@ -138,6 +139,7 @@ Running it
 - Lichess side lines and notes in finished games break chess.js, so PGN goes through cleanPgn first.
 - Player ids from FIDE's list are compared as the same type everywhere, a mismatch once marked every rankings row as new.
 - The Cloudflare dashboard editor auto-indents Worker code, so format the document before deploying.
+- Chess.com's game headers say only "Live Chess", so online matches are found by who played whom and when. A new online event needs its players' accounts in chesscom.json, checked against their profile names.
 
 ## Decisions log
 
@@ -147,3 +149,4 @@ Running it
 - 2026-12-14: Explaining text removed from pages, docs live in the README.
 - 2026-12-14: Homepage cut to one featured game with the engine. texz tie-ins dropped.
 - 2026-12-21: The shared rules' master copy moved to site-starter, which is public, so no repo names another project.
+- 2026-12-21: Speed Chess Championship added through Chess.com's public API and our own server function, since it isn't on Lichess. No other free source has its live moves, so the live part is the official stream plus each game played through as soon as it's finished.

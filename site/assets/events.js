@@ -1,9 +1,10 @@
 // the events page: current top events, then standings and win chances for one of them
-import { API, el, get, sleep, human, gameLink, nice, untilText } from '/assets/board.js';
+import { API, el, get, sleep, human, gameLink, nice, short, untilText } from '/assets/board.js';
 import { chips, loadGames, pts, table, td } from '/assets/data.js';
 import { bars, card, columns, count, side, stack, stats } from '/assets/frame.js';
 import { fillRows, pager } from '/assets/layout.js';
 import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
+import { onlineEvents, showing, eventGames, matchesOf, liveMatch, scoreLine, gameUrl, eventHref } from '/assets/online.js';
 
 const page = document.getElementById('events');
 const note = page.querySelector('.data-note');
@@ -40,24 +41,51 @@ function eventCard(b, upcoming, done) {
   return a;
 }
 
+// an online knockout from chesscom.json, on the same card
+function onlineCard(ev, matches) {
+  const live = liveMatch(matches);
+  const last = matches[matches.length - 1];
+  const a = el('a', 'ev-card');
+  a.href = eventHref(ev);
+  const top = el('div', 'ev-top');
+  if (live) top.append(el('span', 'tag live', 'Live'));
+  else if (Date.now() > Date.parse(ev.end) + 86400000) top.append(el('span', 'tag', 'Done'));
+  top.append(el('span', 'ev-tc', 'Blitz'));
+  a.append(top, el('h3', 'ev-name', ev.name));
+  a.append(el('p', 'ev-meta', ['Knockout', 'Online', span([Date.parse(ev.start), Date.parse(ev.end)])].join(' · ')));
+  a.append(el('p', 'ev-round', live ? `Now: ${live.roundName}` : last ? `Last: ${last.roundName}` : ''));
+  return { card: a, live: !!live };
+}
+
+async function onlineCards() {
+  const out = [];
+  for (const ev of (await onlineEvents()).filter(e => showing(e))) {
+    try { out.push(onlineCard(ev, matchesOf(ev, await eventGames(ev)))); } catch { /* the list works without it */ }
+  }
+  return out;
+}
+
 async function list() {
   page.classList.add('is-list');
+  const onlineWait = onlineCards();
   const top = await get(`${API}/broadcast/top`);
+  const online = await onlineWait;
   const active = (top.active || []).filter(FOLLOW);
   const soon = (top.upcoming || []).filter(FOLLOW);
   // finished events fill the rest, so the list keeps the same size on quiet days
   const past = (top.past?.currentPageResults || []).filter(human);
   const done = past.filter(FOLLOW);
-  for (const b of past) if (done.length + active.length + soon.length < 16 && !done.includes(b) && (b.tour.tier || 0) >= 3) done.push(b);
+  for (const b of past) if (done.length + active.length + soon.length + online.length < 16 && !done.includes(b) && (b.tour.tier || 0) >= 3) done.push(b);
   body.replaceChildren();
   // one list, live first, so nothing hides behind a thin tab
   const grid = el('div', 'ev-grid');
-  grid.append(...active.map(b => eventCard(b, false)), ...soon.map(b => eventCard(b, true)), ...done.map(b => eventCard(b, false, true)));
+  const onLive = online.filter(o => o.live).map(o => o.card), onRest = online.filter(o => !o.live).map(o => o.card);
+  grid.append(...onLive, ...active.map(b => eventCard(b, false)), ...onRest, ...soon.map(b => eventCard(b, true)), ...done.map(b => eventCard(b, false, true)));
   if (grid.childElementCount) {
     body.append(grid, pager(grid, { rows: 8, fill: true }));
     fillRows(grid);
   }
-  note.textContent = active.length ? '' : 'Nothing on right now';
+  note.textContent = active.length || onLive.length ? '' : 'Nothing on right now';
   const india = [...active, ...soon, ...done].filter(b => /\bIndia/i.test(b.tour.name)).length;
   const month = new Date().toISOString().slice(0, 7);
   const saved = await loadGames().catch(() => ({ games: [] }));
@@ -65,7 +93,7 @@ async function list() {
   const evs = new Set(games.map(g => g.t));
   const ww = games.filter(g => g.res === '1-0').length, bw = games.filter(g => g.res === '0-1').length;
   stats([
-    { k: 'Live now', v: active.length, s: `${soon.length} coming up` },
+    { k: 'Live now', v: active.length + onLive.length, s: `${soon.length} coming up` },
     { k: 'This month', v: evs.size, s: `Events with ${games.length.toLocaleString('en-GB')} games` },
     { k: 'Decisive', v: games.length ? Math.round(100 * (ww + bw) / games.length) + '%' : '–', s: 'Games this month' },
     { k: 'In India', v: india, s: 'In the list' },
@@ -380,7 +408,133 @@ async function one(id) {
   body.append(back);
 }
 
-const id = new URLSearchParams(location.search).get('id');
-(id ? one(id) : list()).catch(() => {
-  note.textContent = "Couldn't reach Lichess, try again soon";
+// ---------- one online knockout ----------
+
+function matchCard(m, onPick) {
+  const b = el('button', 'cc-match' + (m.live ? ' is-live' : ''));
+  b.type = 'button';
+  const top = el('div', 'cc-top');
+  if (m.live) top.append(el('span', 'tag live', 'Live'));
+  top.append(el('span', 'cc-round', m.roundName), el('span', 'cc-count mono', m.live ? `${m.games.length} games` : fmtDay(m.from)));
+  const row = (name, score, other) => {
+    const r = el('div', 'cc-p');
+    r.append(el('span', 'cc-n', nice(name)), el('b', 'cc-s mono spoil' + (!m.live && score > other ? ' won' : ''), pts(score)));
+    return r;
+  };
+  const split = el('div', 'cc-split mono spoil');
+  for (const s of m.split) {
+    const c = el('span', 'cc-part');
+    c.append(el('i', '', s.part), document.createTextNode(` ${scoreLine(s.a, s.b)}`));
+    split.append(c);
+  }
+  const dots = el('div', 'cc-dots spoil');
+  for (const g of m.games) {
+    const d = el('span', 'cc-dot ' + (g.sa === 1 ? 'w' : g.sa === 0 ? 'l' : 'd'));
+    d.title = `Game ${g.n} · ${g.part}`;
+    dots.append(d);
+  }
+  b.append(top, row(m.nameA, m.sa, m.sb), row(m.nameB, m.sb, m.sa), split, dots);
+  b.addEventListener('click', () => onPick(m, b));
+  return b;
+}
+
+async function online(ev) {
+  page.classList.add('is-one');
+  document.title = `${ev.name} · EnPassant`;
+  document.querySelector('.page-title').textContent = ev.name;
+  document.querySelector('.lede').textContent = ['Knockout', 'Online', span([Date.parse(ev.start), Date.parse(ev.end)])].join(' · ');
+  note.textContent = 'Loading…';
+  const matches = matchesOf(ev, await eventGames(ev, { fresh: true }));
+  const games = matches.flatMap(m => m.games);
+  const decisive = games.filter(g => g.res !== '1/2-1/2').length;
+  const points = new Map();
+  for (const m of matches) {
+    points.set(m.nameA, (points.get(m.nameA) || 0) + m.sa);
+    points.set(m.nameB, (points.get(m.nameB) || 0) + m.sb);
+  }
+  const scorers = [...points.entries()].sort((x, y) => y[1] - x[1]);
+  stats([
+    { k: 'Matches', v: `${matches.filter(m => !m.live).length}/${ev.players.length - 1}`, s: 'Played so far' },
+    { k: 'Games', v: games.length, s: `In ${matches.length} matches` },
+    { k: 'Decisive', v: games.length ? Math.round(100 * decisive / games.length) + '%' : '–', s: 'Of all games' },
+    { k: 'Most points', v: scorers.length ? short(scorers[0][0]) : '–', s: scorers.length ? `${pts(scorers[0][1])} points` : '' },
+  ]);
+  const ww = games.filter(g => g.res === '1-0').length, bw = games.filter(g => g.res === '0-1').length;
+  side(
+    card('Results', stack([['White won', ww, 's-a'], ['Drawn', games.length - ww - bw, 's-b'], ['Black won', bw, 's-c']]), `${games.length} games`),
+    card('Decisive by part', bars(ev.parts.map(([, label]) => {
+      const gs = games.filter(g => g.part === label);
+      const pc = gs.length ? Math.round(100 * gs.filter(g => g.res !== '1/2-1/2').length / gs.length) : 0;
+      return [label, pc, gs.length ? pc + '%' : '–'];
+    }), { max: 100 })),
+    card('Most points', bars(scorers.slice(0, 6).map(([name, p]) => [short(name), p, pts(p)]))),
+    card('Games per match', columns(matches.map(m => [short(m.nameA).slice(0, 3).toUpperCase(), m.games.length]))),
+  );
+
+  body.replaceChildren();
+  const live = liveMatch(matches);
+  const status = el('p', 'ev-status');
+  if (live) status.append(el('span', 'tag live', 'Live'), document.createTextNode(` ${live.roundName}: ${short(live.nameA)} vs ${short(live.nameB)}`));
+  else if (Date.now() > Date.parse(ev.end) + 86400000) status.append(document.createTextNode('Finished'));
+  body.append(status);
+  if (!matches.length) { note.textContent = 'No games yet'; return; }
+  note.textContent = '';
+
+  // the games of the picked match, under the bracket
+  const head = el('h2', 'ev-h', 'Games');
+  const box = el('div', 'ev-games cc-games');
+  const part = el('div', 'ev-part');
+  part.append(box);
+  let picked = null;
+  const names = new Map(ev.players);
+  const pick = (m, btn) => {
+    picked?.classList.remove('on');
+    picked = btn;
+    btn.classList.add('on');
+    head.textContent = `${short(m.nameA)} vs ${short(m.nameB)}`;
+    box.replaceChildren(...m.games.map(g => {
+      const a = el('a', 'ev-game');
+      a.href = gameUrl(ev, g);
+      a.title = `Game ${g.n} · ${g.part}`;
+      a.append(el('span', 'ev-p', nice(names.get(g.w))), el('span', 'ev-res mono spoil', g.res.replace(/1\/2/g, '½')),
+        el('span', 'ev-p ev-p-b', nice(names.get(g.b))));
+      return a;
+    }));
+    box.style.minHeight = ''; delete box.dataset.fixed;
+    part.querySelector('.pager')?.stop();
+    part.querySelector('.pager')?.remove();
+    part.append(pager(box, { rows: 8, fill: true }));
+  };
+
+  // every match, newest round first, paged in place so the card keeps one size
+  const cards = new Map();
+  const grid = el('div', 'cc-grid');
+  grid.append(...[...matches].sort((x, y) => (y.round - x.round) || (x.from - y.from)).map(m => {
+    const c = matchCard(m, pick);
+    cards.set(m, c);
+    return c;
+  }));
+  body.append(grid, pager(grid, { rows: 3, fill: true }), head, part);
+  const start = live || matches[matches.length - 1];
+  pick(start, cards.get(start));
+
+  const back = el('a', 'text-link ev-back', 'All events');
+  back.href = '/events';
+  body.append(back);
+  // while a match is on, its score keeps up by itself
+  if (live) setTimeout(() => online(ev).catch(() => {}), 60000);
+}
+
+const params = new URLSearchParams(location.search);
+const id = params.get('id');
+const cc = params.get('cc');
+const run = cc
+  ? onlineEvents().then(list => {
+    const ev = list.find(e => e.id === cc);
+    if (!ev) throw new Error('unknown');
+    return online(ev);
+  })
+  : id ? one(id) : list();
+run.catch(() => {
+  note.textContent = cc ? "Couldn't load this event, try again soon" : "Couldn't reach Lichess, try again soon";
 });
