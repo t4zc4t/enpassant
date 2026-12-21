@@ -104,7 +104,7 @@ EnPassant is a chess site, live at en-passant.pages.dev.
 - YouTube is the only video, privacy mode, loaded on click, and shown only while the round is live and the channel is streaming. On the homepage, Watch the live broadcast and Open full game both go to the game page: Watch opens it with the video playing, Open full game with the watch button. The video fills the content width at 16:9.
 - Chess.com only through free live lookups within its terms, nothing stored. Online events (site/data/chesscom.json) come from its public API through our own server function, which caches a month's games for 30 seconds while it's current. Its live moves aren't public, so these events get no moving board: the live part is the official stream, and each game plays through on the homepage board once it's finished.
 - Lichess gets one request at a time, with a 60 second wait after a 429.
-- FIDE's rating list comes through the Worker relay because their site blocks GitHub runners.
+- FIDE's rating list comes through the Worker relay because their site blocks GitHub runners. The relay's address is the repo secret FIDE_RELAY, never write it in a file.
 - No historical data work until the live site is solid.
 - Build in small updates, one area at a time.
 - Keep the licence notices for the pieces, chess.js and Stockfish.
@@ -161,3 +161,4 @@ Running it
 - 2026-12-21: Footer line naming data sources removed, it broke the no-sources rule.
 - 2026-12-22: Homepage watch and open buttons go to the game page, the video plays there, full width. While an online match is on, its game pages carry the stream too.
 - 2026-12-22: Security pass on the whole site: stricter headers, fonts served from our own site, the video player boxed in, right click and dev-tools shortcuts blocked, server functions answer our own pages only.
+- 2026-12-22: The relay's address moved into a repo secret.
