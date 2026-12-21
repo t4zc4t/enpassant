@@ -140,6 +140,7 @@ Running it
 - Player ids from FIDE's list are compared as the same type everywhere, a mismatch once marked every rankings row as new.
 - The Cloudflare dashboard editor auto-indents Worker code, so format the document before deploying.
 - Chess.com's game headers say only "Live Chess", so online matches are found by who played whom and when. A new online event needs its players' accounts in chesscom.json, checked against their profile names.
+- One player's Chess.com archive can be a few minutes behind the other's, so a game's moves are looked up in both players' archives and the homepage falls back to the game before.
 
 ## Decisions log
 
