@@ -473,7 +473,9 @@ td.odds, td.sp-score { position: relative; min-width: 120px; }
 .cc-match { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; text-align: left; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: inset 3px 0 0 var(--line-2); cursor: pointer; transition: border-color .2s, transform .2s; }
 .cc-match:hover { border-color: var(--pink); transform: translateY(-2px); }
 .cc-match.on { border-color: var(--text); box-shadow: inset 3px 0 0 var(--blood); }
-.cc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; font-size: 12px; color: var(--dim); }
+.cc-top { display: flex; align-items: center; gap: 8px; min-height: 20px; font-size: 12px; color: var(--dim); }
+.cc-round { font-weight: 700; color: var(--cyan); letter-spacing: .04em; text-transform: uppercase; }
+.cc-count { margin-left: auto; }
 .cc-p { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .cc-n { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-s { font-size: 17px; color: var(--soft); }

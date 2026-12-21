@@ -2,7 +2,7 @@
 import { API, el, get, sleep, human, gameLink, nice, short, untilText } from '/assets/board.js';
 import { chips, loadGames, pts, table, td } from '/assets/data.js';
 import { bars, card, columns, count, side, stack, stats } from '/assets/frame.js';
-import { fillRows, pager, tabs } from '/assets/layout.js';
+import { fillRows, pager } from '/assets/layout.js';
 import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
 import { onlineEvents, showing, eventGames, matchesOf, liveMatch, scoreLine, gameUrl, eventHref } from '/assets/online.js';
 
@@ -414,7 +414,8 @@ function matchCard(m, onPick) {
   const b = el('button', 'cc-match' + (m.live ? ' is-live' : ''));
   b.type = 'button';
   const top = el('div', 'cc-top');
-  top.append(m.live ? el('span', 'tag live', 'Live') : el('span', 'cc-when', fmtDay(m.from)), el('span', 'cc-count mono', `${m.games.length} games`));
+  if (m.live) top.append(el('span', 'tag live', 'Live'));
+  top.append(el('span', 'cc-round', m.roundName), el('span', 'cc-count mono', m.live ? `${m.games.length} games` : fmtDay(m.from)));
   const row = (name, score, other) => {
     const r = el('div', 'cc-p');
     r.append(el('span', 'cc-n', nice(name)), el('b', 'cc-s mono spoil' + (!m.live && score > other ? ' won' : ''), pts(score)));
@@ -505,19 +506,15 @@ async function online(ev) {
     part.append(pager(box, { rows: 5, fill: true }));
   };
 
-  // a tab per round, newest first open
-  const rounds = [...new Set(matches.map(m => m.round))];
+  // every match, newest round first, paged in place so the card keeps one size
   const cards = new Map();
-  const panes = rounds.map(r => {
-    const grid = el('div', 'cc-grid');
-    grid.append(...matches.filter(m => m.round === r).map(m => {
-      const c = matchCard(m, pick);
-      cards.set(m, c);
-      return c;
-    }));
-    return [ev.rounds[r] || `Round ${r + 1}`, grid];
-  }).reverse();
-  body.append(tabs(panes, { key: ev.id }), head, part);
+  const grid = el('div', 'cc-grid');
+  grid.append(...[...matches].sort((x, y) => (y.round - x.round) || (x.from - y.from)).map(m => {
+    const c = matchCard(m, pick);
+    cards.set(m, c);
+    return c;
+  }));
+  body.append(grid, pager(grid, { rows: 2, fill: true }), head, part);
   const start = live || matches[matches.length - 1];
   pick(start, cards.get(start));
 
