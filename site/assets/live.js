@@ -4,7 +4,7 @@ import { births } from '/assets/rating.js';
 import { Viewer, readGame } from '/assets/viewer.js';
 import { fillRows, pager } from '/assets/layout.js';
 import { stats } from '/assets/frame.js';
-import { streamFor, watchPanel } from '/assets/broadcast.js';
+import { streamFor, watchPanel, watchLink } from '/assets/broadcast.js';
 import { onlineLive, liveOf, eventGames, matchesOf, gameUrl, gamePgn, eventHref, monthOf, scoreLine } from '/assets/online.js';
 
 // birth years for junior K, loaded only once a finished game needs them
@@ -30,6 +30,14 @@ function pickFeatured(top) {
     || active.find(b => b.round.ongoing) || active[0] || null;
 }
 
+// both buttons go to the game page: Open full game as it is, Watch with the video open
+const openHref = () => stage.querySelector('.stage-open').getAttribute('href');
+function setOpen(href) {
+  stage.querySelector('.stage-open').href = href;
+  const watch = stage.querySelector('a.watch-btn');
+  if (watch) watch.href = watchLink(href);
+}
+
 function stageText(status) {
   stage.querySelector('.stage-status').replaceChildren(...status);
 }
@@ -42,14 +50,14 @@ async function startStage(top) {
   ev.textContent = eventName(big);
   ev.href = big.round.url;
   S.viewer = new Viewer(stage.querySelector('.stage-viewer'), { speed: 2800, engine: true });
-  streamFor(big.tour.name).then(s => watchPanel(stage.querySelector('.stage-watch'), s, !!big.round.ongoing));
+  streamFor(big.tour.name).then(s => watchPanel(stage.querySelector('.stage-watch'), s, !!big.round.ongoing, { link: openHref }));
 
   if (big.round.ongoing) {
     const pgn = firstGame(await get(`${B}/round/${big.round.id}.pgn`, 'pgn'));
     const game = readGame(pgn);
     const gid = gameIdOf(game.headers);
     stage.querySelector('.stage-title').textContent = `${short(game.headers.White)} vs ${short(game.headers.Black)}`;
-    stage.querySelector('.stage-open').href = gameLink(big.round.id, gid);
+    setOpen(gameLink(big.round.id, gid));
     const finished = h => [el('span', 'tag', 'Finished'), el('span', '', big.round.name), el('span', 'spoil', h.Result.replace(/1\/2/g, '½'))];
     const over = h => h.Result && h.Result !== '*';
     if (over(game.headers)) {
@@ -109,7 +117,7 @@ async function startStage(top) {
     const h = game.headers;
     const word = h.Result === '1-0' ? `${short(h.White)} won` : h.Result === '0-1' ? `${short(h.Black)} won` : 'drawn';
     stage.querySelector('.stage-title').textContent = `${short(h.White)} vs ${short(h.Black)}`;
-    stage.querySelector('.stage-open').href = gameLink(last.id, gameIdOf(h));
+    setOpen(gameLink(last.id, gameIdOf(h)));
     parts.push(el('span', 'tag', 'Replay'), el('span', '', `${last.name}, `), el('span', 'spoil', word));
     S.viewer.load(game, { at: 'start' });
     S.viewer.play();
@@ -134,21 +142,21 @@ async function startOnline({ ev, m }) {
   evLink.textContent = ev.name;
   evLink.href = eventHref(ev);
   S.viewer = new Viewer(stage.querySelector('.stage-viewer'), { speed: 1500, engine: true });
-  streamFor(ev.name).then(s => watchPanel(stage.querySelector('.stage-watch'), s, true));
+  streamFor(ev.name).then(s => watchPanel(stage.querySelector('.stage-watch'), s, true, { link: openHref }));
   const same = x => x.a === m.a && x.b === m.b && x.from === m.from;
-  // while it's on, the stream has the real score; the board names the game it's playing through
-  const label = (match, g) => stageText(match.live
-    ? [el('span', 'tag live', 'Live'), el('span', '', `${match.roundName} · game ${g.n}, ${g.part}`)]
-    : [el('span', 'tag', 'Finished'), el('span', '', match.roundName), el('span', 'spoil mono', scoreLine(match.sa, match.sb))]);
   let shown = null;
   let latest = m;
+  // while it's on, the stream has the real score; the lists only hold finished games, so the one being played is the next
+  const label = match => stageText(match.live
+    ? [el('span', 'tag live', 'Live'), el('span', '', `${match.roundName} · game ${Math.max(latest.games.length, match.games.length) + 1}`)]
+    : [el('span', 'tag', 'Finished'), el('span', '', match.roundName), el('span', 'spoil mono', scoreLine(match.sa, match.sb))]);
   const show = async match => {
     const g = match.games[match.games.length - 1];
     const game = readGame(await gamePgn(ev, g.id, monthOf(g), [g.w, g.b]));
     shown = g.id;
     stage.querySelector('.stage-title').textContent = `${short(match.nameA)} vs ${short(match.nameB)}`;
-    stage.querySelector('.stage-open').href = gameUrl(ev, g);
-    label(match, g);
+    setOpen(gameUrl(ev, g));
+    label(match);
     S.viewer.load(game, { at: 'start' });
     S.viewer.play();
   };
@@ -169,7 +177,7 @@ async function startOnline({ ev, m }) {
     // a newer game waits until the one on the board has played through, unless someone is stepping through it
     const idle = !S.viewer.timer && S.viewer.index === S.viewer.game.steps.length;
     if (last.id !== shown && idle) await show(latest).catch(() => {});
-    else if (last.id === shown) label(latest, last);
+    else if (last.id === shown) label(latest);
     if (latest.live || last.id !== shown) setTimeout(poll, 30000);
   };
   setTimeout(poll, 30000);
