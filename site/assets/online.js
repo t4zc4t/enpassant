@@ -1,6 +1,7 @@
 // online knockout events listed in chesscom.json: their games from our own server, grouped into matches
-import { get } from '/assets/board.js';
+import { get, short } from '/assets/board.js';
 import { pts } from '/assets/data.js';
+import { streamFor, streamNow } from '/assets/broadcast.js';
 
 const LIVE_GAP = 30 * 60000;    // a match counts as on while games keep arriving
 const MATCH_GAP = 6 * 3600000;  // a longer pause starts a new match
@@ -107,20 +108,47 @@ function makeMatch(ev, run, names, now) {
   };
 }
 
-export const liveMatch = matches => matches.filter(m => m.live).sort((x, y) => y.to - x.to)[0] || null;
+const liveMatch = matches => matches.filter(m => m.live).sort((x, y) => y.to - x.to)[0] || null;
+
+// the public game lists can run half an hour behind, so the official stream says who is playing:
+// its title names both players while a match is on
+const plain = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export async function liveOf(ev, matches) {
+  const now = await streamNow(await streamFor(ev.name));
+  const title = plain(now?.title);
+  if (title && /speed chess/.test(title)) {
+    const on = ev.players.filter(([, name]) => new RegExp(`\\b${plain(short(name))}\\b`).test(title)).map(p => p[0]);
+    if (on.length === 2) {
+      const pair = m => [m.a, m.b].sort().join() === [...on].sort().join();
+      // when the stream can't be checked, its newest video only counts with a game in the last 90 minutes
+      const recent = now.live ? 6 * 3600000 : 90 * 60000;
+      const m = [...matches].reverse().find(x => pair(x) && Date.now() - x.to < recent);
+      if (m) { m.live = true; return m; }
+      if (!now.live) return liveMatch(matches);
+      // the match has started but no game is in the lists yet
+      const names = new Map(ev.players);
+      const round = Math.max(...on.map(u => matches.filter(x => x.a === u || x.b === u).length));
+      return {
+        a: on[0], b: on[1], nameA: names.get(on[0]), nameB: names.get(on[1]), games: [], split: [], sa: 0, sb: 0,
+        from: Date.now(), to: Date.now(), live: true, winner: null, round, roundName: ev.rounds[round] || `Round ${round + 1}`, fresh: true,
+      };
+    }
+  }
+  return liveMatch(matches);
+}
 
 export const scoreLine = (x, y) => `${pts(x)}–${pts(y)}`;
 
 export const monthOf = g => new Date(g.end).toISOString().slice(0, 7);
 
 export const gameUrl = (ev, g) =>
-  `/game?cc=${encodeURIComponent(ev.id)}&g=${g.id}&m=${monthOf(g)}&u=${encodeURIComponent(g.w)}`;
+  `/game?cc=${encodeURIComponent(ev.id)}&g=${g.id}&m=${monthOf(g)}&u=${encodeURIComponent(g.w)}&v=${encodeURIComponent(g.b)}`;
 
 // the match on right now in any online event, if there is one
 export async function onlineLive() {
   for (const ev of (await onlineEvents()).filter(e => showing(e))) {
     try {
-      const m = liveMatch(matchesOf(ev, await eventGames(ev, { fresh: true })));
+      const m = await liveOf(ev, matchesOf(ev, await eventGames(ev, { fresh: true })));
       if (m) return { ev, m };
     } catch { /* the next event, or none */ }
   }
@@ -130,7 +158,8 @@ export async function onlineLive() {
 export const eventHref = ev => `/events?cc=${encodeURIComponent(ev.id)}`;
 
 // the game's moves, with our own names in the headers
-export async function gamePgn(ev, id, month, user) {
-  const q = new URLSearchParams({ event: ev.id, month, game: id, user });
+export async function gamePgn(ev, id, month, users) {
+  const q = new URLSearchParams({ event: ev.id, month, game: id });
+  for (const u of users.filter(Boolean)) q.append('user', u);
   return (await get(`/api/chesscom?${q}`)).pgn;
 }

@@ -287,7 +287,6 @@ FOOTER_TOP = """
 <footer>
   <div class="wrap foot-row">
     <span>Fan project · not linked to FIDE, Lichess or Chess.com</span>
-    <span>Data from FIDE and Lichess</span>
   </div>
 </footer>
 """

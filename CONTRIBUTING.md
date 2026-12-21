@@ -140,6 +140,9 @@ Running it
 - Player ids from FIDE's list are compared as the same type everywhere, a mismatch once marked every rankings row as new.
 - The Cloudflare dashboard editor auto-indents Worker code, so format the document before deploying.
 - Chess.com's game headers say only "Live Chess", so online matches are found by who played whom and when. A new online event needs its players' accounts in chesscom.json, checked against their profile names.
+- Chess.com's public game lists can run half an hour behind and differ from one read to the next, so a game's moves are looked up in both players' archives, the homepage falls back to the game before, and a match counts as on when the official stream's title names both players.
+- YouTube sometimes answers our server with a check page instead of the channel's live page, so stream.js tries twice, then uses the last live video it found, then the channel's feed (newest video, not known to be live).
+- A paged grid of live boards lays its own columns out per page (pager cols and onShow), so a short last page spreads over the row instead of stretching one board.
 
 ## Decisions log
 
@@ -150,3 +153,4 @@ Running it
 - 2026-12-14: Homepage cut to one featured game with the engine. texz tie-ins dropped.
 - 2026-12-21: The shared rules' master copy moved to site-starter, which is public, so no repo names another project.
 - 2026-12-21: Speed Chess Championship added through Chess.com's public API and our own server function, since it isn't on Lichess. No other free source has its live moves, so the live part is the official stream plus each game played through as soon as it's finished.
+- 2026-12-21: Footer line naming data sources removed, it broke the no-sources rule.

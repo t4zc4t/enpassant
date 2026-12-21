@@ -699,7 +699,7 @@ main { flex: 1 0 auto; min-height: 0; }
 .vw-pair { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px; padding: 6px 0; font-family: var(--body); color: var(--soft); }
 .vw-pair:nth-child(odd) { background: color-mix(in srgb, var(--panel-2) 60%, transparent); border-radius: 4px; }
 .vw-pw, .vw-pb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); }
-.gcard[style*="span"] .gcard-board { width: 100%; max-width: 380px; align-self: center; }
+.live-grid .gcard-board { width: 100%; max-width: 380px; align-self: center; }
 .ev-part { display: flex; flex-direction: column; min-width: 0; }
 .pd-under { margin-bottom: 12px; }
 /* narrow board cards drop the rating so the name has room */
@@ -762,6 +762,7 @@ main { flex: 1 0 auto; min-height: 0; }
   .split { grid-template-columns: minmax(0, 1fr); }
   .split-side { flex-direction: row; flex-wrap: wrap; }
   .side-card { flex: 1 1 260px; }
+  .cc-games { min-height: 0; }
 }
 @media (max-width: 720px) {
   .page-head .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 0; }

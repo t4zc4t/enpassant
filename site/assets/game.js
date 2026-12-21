@@ -58,11 +58,12 @@ async function others() {
 
 // a finished game from an online knockout, with the rest of its match to hop between
 async function onlineGame() {
-  const evId = params.get('cc'), gid = params.get('g') || '', month = params.get('m') || '', user = params.get('u') || '';
+  const evId = params.get('cc'), gid = params.get('g') || '', month = params.get('m') || '';
+  const users = [params.get('u'), params.get('v')];
   const ev = (await onlineEvents()).find(e => e.id === evId);
   if (!ev || !/^\d{6,15}$/.test(gid) || !/^\d{4}-\d{2}$/.test(month)) return fail('This link is missing the game it should open.');
   let game;
-  try { game = readGame(await gamePgn(ev, gid, month, user)); }
+  try { game = readGame(await gamePgn(ev, gid, month, users)); }
   catch (e) { return fail("This game couldn't be loaded just now."); }
   const h = game.headers;
   document.title = `${nice(h.White)} vs ${nice(h.Black)} · EnPassant`;

@@ -5,7 +5,7 @@ import { Viewer, readGame } from '/assets/viewer.js';
 import { fillRows, pager } from '/assets/layout.js';
 import { stats } from '/assets/frame.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
-import { onlineLive, eventGames, matchesOf, gameUrl, gamePgn, eventHref, monthOf, scoreLine } from '/assets/online.js';
+import { onlineLive, liveOf, eventGames, matchesOf, gameUrl, gamePgn, eventHref, monthOf, scoreLine } from '/assets/online.js';
 
 // birth years for junior K, loaded only once a finished game needs them
 let born = null;
@@ -50,7 +50,7 @@ async function startStage(top) {
     const gid = gameIdOf(game.headers);
     stage.querySelector('.stage-title').textContent = `${short(game.headers.White)} vs ${short(game.headers.Black)}`;
     stage.querySelector('.stage-open').href = gameLink(big.round.id, gid);
-    const finished = h => [el('span', 'tag', 'Finished'), el('span', '', big.round.name), el('span', 'spoil', h.Result.replace('1/2', '½'))];
+    const finished = h => [el('span', 'tag', 'Finished'), el('span', '', big.round.name), el('span', 'spoil', h.Result.replace(/1\/2/g, '½'))];
     const over = h => h.Result && h.Result !== '*';
     if (over(game.headers)) {
       // the round is on, but its first board has already finished
@@ -136,14 +136,15 @@ async function startOnline({ ev, m }) {
   S.viewer = new Viewer(stage.querySelector('.stage-viewer'), { speed: 1500, engine: true });
   streamFor(ev.name).then(s => watchPanel(stage.querySelector('.stage-watch'), s, true));
   const same = x => x.a === m.a && x.b === m.b && x.from === m.from;
+  // while it's on, the stream has the real score; the board names the game it's playing through
   const label = (match, g) => stageText(match.live
-    ? [el('span', 'tag live', 'Live'), el('span', '', `${match.roundName} · game ${g.n}, ${g.part}`), el('span', 'spoil mono', scoreLine(match.sa, match.sb))]
+    ? [el('span', 'tag live', 'Live'), el('span', '', `${match.roundName} · game ${g.n}, ${g.part}`)]
     : [el('span', 'tag', 'Finished'), el('span', '', match.roundName), el('span', 'spoil mono', scoreLine(match.sa, match.sb))]);
   let shown = null;
   let latest = m;
   const show = async match => {
     const g = match.games[match.games.length - 1];
-    const game = readGame(await gamePgn(ev, g.id, monthOf(g), g.w));
+    const game = readGame(await gamePgn(ev, g.id, monthOf(g), [g.w, g.b]));
     shown = g.id;
     stage.querySelector('.stage-title').textContent = `${short(match.nameA)} vs ${short(match.nameB)}`;
     stage.querySelector('.stage-open').href = gameUrl(ev, g);
@@ -151,11 +152,18 @@ async function startOnline({ ev, m }) {
     S.viewer.load(game, { at: 'start' });
     S.viewer.play();
   };
-  await show(m);
+  // the newest game can take a minute to be readable; the one before stands in until then
+  try { await show(m); }
+  catch (e) { await show({ ...m, games: m.games.slice(0, -1) }); }
   stage.classList.add('ready');
   const poll = async () => {
     if (!document.hidden) {
-      try { latest = matchesOf(ev, await eventGames(ev, { fresh: true })).find(same) || latest; } catch (e) { /* next time */ }
+      try {
+        const all = matchesOf(ev, await eventGames(ev, { fresh: true }));
+        const on = await liveOf(ev, all);
+        latest = all.find(same) || latest;
+        latest.live = !!on && same(on);
+      } catch (e) { /* next time */ }
     }
     const last = latest.games[latest.games.length - 1];
     // a newer game waits until the one on the board has played through, unless someone is stepping through it
@@ -302,11 +310,14 @@ async function pullGrid() {
   G.fetchedAt = Date.now();
 }
 
-// a few boards that fit side by side share one full row instead of leaving a lone card
+// boards that all fit side by side share one row; otherwise four or so to a row, and a short
+// last page spreads its boards over the row instead of stretching one or leaving a gap
+const fitAll = box => Math.floor((box.clientWidth + 18) / 228);
+const perRow = box => (G.count || 0) <= fitAll(box) ? Math.max(1, G.count) : Math.max(1, Math.floor((box.clientWidth + 18) / 298));
 function fitCols(box) {
-  const n = G.count || 0;
-  const fit = Math.floor((box.clientWidth + 18) / 228);
-  const want = n > 1 && n <= fit ? `repeat(${n}, minmax(0, 1fr))` : '';
+  const shown = [...box.children].filter(x => !x.classList.contains('extra')).length;
+  const n = Math.max(1, Math.min(shown || 1, perRow(box)));
+  const want = (G.count || 0) > 1 ? `repeat(${n}, minmax(0, 1fr))` : '';
   if (box.style.gridTemplateColumns !== want) box.style.gridTemplateColumns = want;
 }
 
@@ -328,7 +339,7 @@ function drawGrid() {
     G.count = nodes.length;
     fitCols(box);
     if (!G.fit) { G.fit = new ResizeObserver(() => fitCols(box)); G.fit.observe(box); }
-    if (!G.pager) { G.pager = pager(box, { rows: 3, fill: true }); box.after(G.pager); }
+    if (!G.pager) { G.pager = pager(box, { rows: 3, cols: () => perRow(box), hold: false, onShow: () => fitCols(box) }); box.after(G.pager); }
     G.pager.refresh();
     glance();
   } else fillRows(box);
@@ -386,7 +397,8 @@ async function gridLoop(top) {
     const pick = top && pickFeatured(top);
     const broken = () => { stage.classList.add('ready'); stageText([el('span', '', "Couldn't load this game just now.")]); };
     // a title match keeps the big board; otherwise a live online match takes it
-    if (on && !(pick && /world chess championship|candidates/i.test(pick.tour.name))) {
+    // a match whose first game isn't in yet only gets its line under On now
+    if (on && on.m.games.length && !(pick && /world chess championship|candidates/i.test(pick.tour.name))) {
       S.online = true;
       fillOnNow(top, on);
       startOnline(on).catch(broken);

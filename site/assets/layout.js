@@ -38,11 +38,13 @@ export function fillRows(grid) {
 
 // page a list in place: ‹ 1–8 of N ›
 // box holds the items (a grid, a list, or a table box whose tbody rows are the items)
-// per is a fixed count, rows pages a grid by whole rows at its current width
-export function pager(box, { per = 10, rows = 0, key = '', fill = false } = {}) {
+// per is a fixed count, rows pages a grid by whole rows at its current width;
+// cols can name the column count when the page lays its own rows out, onShow runs after each turn,
+// hold keeps the first page's height so the card never jumps
+export function pager(box, { per = 10, rows = 0, key = '', fill = false, cols = null, onShow = null, hold: keep = true } = {}) {
   const host = box.querySelector('tbody') || box;
   const items = () => [...host.children].filter(x => !x.classList.contains('pg-tail'));
-  const size = () => rows ? colsOf(host) * rows : per;
+  const size = () => rows ? (cols ? cols() : colsOf(host)) * rows : per;
   let n = size();
   let at = key ? spots.get(key) || 0 : 0;
   const pg = el('div', 'pager');
@@ -68,10 +70,11 @@ export function pager(box, { per = 10, rows = 0, key = '', fill = false } = {}) 
     pg.querySelector('.pg-at').textContent = `${at * n + 1}–${Math.min(list.length, (at + 1) * n)}`;
     pg.querySelector('.pg-of').textContent = `of ${list.length}`;
     if (fill) fillRows(host);
+    onShow?.();
   };
   const hold = () => {
     // the first page sets the height, so the card never jumps
-    if (!box.dataset.fixed && at === 0) { box.style.minHeight = box.offsetHeight + 'px'; box.dataset.fixed = 1; }
+    if (keep && !box.dataset.fixed && at === 0) { box.style.minHeight = box.offsetHeight + 'px'; box.dataset.fixed = 1; }
   };
   const turn = step => { hold(); at += step; show(step); };
   prev.addEventListener('click', () => turn(-1));
@@ -92,7 +95,7 @@ export function pager(box, { per = 10, rows = 0, key = '', fill = false } = {}) 
   pg.refresh = () => show();
   show();
   // a refresh that lands past page one still keeps the first page's height
-  if (at > 0) requestAnimationFrame(() => { if (!box.dataset.fixed) { const was = at; at = 0; show(); box.style.minHeight = box.offsetHeight + 'px'; box.dataset.fixed = 1; at = was; show(); } });
+  if (keep && at > 0) requestAnimationFrame(() => { if (!box.dataset.fixed) { const was = at; at = 0; show(); box.style.minHeight = box.offsetHeight + 'px'; box.dataset.fixed = 1; at = was; show(); } });
   return pg;
 }
 

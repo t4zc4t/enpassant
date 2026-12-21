@@ -17,10 +17,15 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
   if (q.has('game')) {
     const gid = q.get('game');
-    const user = (q.get('user') || '').toLowerCase();
-    if (!/^\d{6,15}$/.test(gid) || !ev.players.some(p => p[0] === user)) return reply({ error: 'unknown' }, 404, 60);
-    const list = await archive(user, month, current);
-    const g = list && list.find(x => idOf(x) === gid);
+    // both players: one archive can be a few minutes behind the other
+    const users = q.getAll('user').map(u => u.toLowerCase()).slice(0, 2);
+    if (!/^\d{6,15}$/.test(gid) || !users.length || !users.every(u => ev.players.some(p => p[0] === u))) return reply({ error: 'unknown' }, 404, 60);
+    let g = null;
+    for (const user of users) {
+      const list = await archive(user, month, current);
+      g = list && list.find(x => idOf(x) === gid);
+      if (g) break;
+    }
     if (!g) return reply({ error: 'missing' }, 404, LIVE_SECONDS);
     return reply({ pgn: tidyPgn(g.pgn, ev) }, 200, current ? LIVE_SECONDS : PAST_SECONDS);
   }
@@ -102,7 +107,9 @@ export function tidyPgn(pgn, ev) {
   const names = new Map(ev.players);
   const tag = k => (new RegExp(`\\[${k} "([^"]*)"\\]`).exec(pgn) || [])[1] || '';
   const moves = pgn.slice(pgn.search(/\n\s*\n/)).trim();
-  const opening = tag('ECOUrl').split('/').pop().replace(/-/g, ' ').replace(/\s+\d.*$/, '');
+  // opening names come without apostrophes in the link, so the common ones get theirs back
+  const opening = tag('ECOUrl').split('/').pop().replace(/-/g, ' ').replace(/\s+\d.*$/, '')
+    .replace(/\b(King|Queen|Bishop|Alekhine|Philidor|Petrov|Owen|Bird|Larsen)s\b/g, "$1's");
   const head = [
     ['Event', ev.name],
     ['Date', tag('UTCDate') || tag('Date')],
