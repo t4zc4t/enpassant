@@ -143,7 +143,7 @@ async function startOnline({ ev, m }) {
   let latest = m;
   const show = async match => {
     const g = match.games[match.games.length - 1];
-    const game = readGame(await gamePgn(ev, g.id, monthOf(g), g.w));
+    const game = readGame(await gamePgn(ev, g.id, monthOf(g), [g.w, g.b]));
     shown = g.id;
     stage.querySelector('.stage-title').textContent = `${short(match.nameA)} vs ${short(match.nameB)}`;
     stage.querySelector('.stage-open').href = gameUrl(ev, g);
@@ -151,7 +151,9 @@ async function startOnline({ ev, m }) {
     S.viewer.load(game, { at: 'start' });
     S.viewer.play();
   };
-  await show(m);
+  // the newest game can take a minute to be readable; the one before stands in until then
+  try { await show(m); }
+  catch (e) { await show({ ...m, games: m.games.slice(0, -1) }); }
   stage.classList.add('ready');
   const poll = async () => {
     if (!document.hidden) {

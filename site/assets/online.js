@@ -114,7 +114,7 @@ export const scoreLine = (x, y) => `${pts(x)}–${pts(y)}`;
 export const monthOf = g => new Date(g.end).toISOString().slice(0, 7);
 
 export const gameUrl = (ev, g) =>
-  `/game?cc=${encodeURIComponent(ev.id)}&g=${g.id}&m=${monthOf(g)}&u=${encodeURIComponent(g.w)}`;
+  `/game?cc=${encodeURIComponent(ev.id)}&g=${g.id}&m=${monthOf(g)}&u=${encodeURIComponent(g.w)}&v=${encodeURIComponent(g.b)}`;
 
 // the match on right now in any online event, if there is one
 export async function onlineLive() {
@@ -130,7 +130,8 @@ export async function onlineLive() {
 export const eventHref = ev => `/events?cc=${encodeURIComponent(ev.id)}`;
 
 // the game's moves, with our own names in the headers
-export async function gamePgn(ev, id, month, user) {
-  const q = new URLSearchParams({ event: ev.id, month, game: id, user });
+export async function gamePgn(ev, id, month, users) {
+  const q = new URLSearchParams({ event: ev.id, month, game: id });
+  for (const u of users.filter(Boolean)) q.append('user', u);
   return (await get(`/api/chesscom?${q}`)).pgn;
 }

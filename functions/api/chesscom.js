@@ -17,10 +17,15 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
   if (q.has('game')) {
     const gid = q.get('game');
-    const user = (q.get('user') || '').toLowerCase();
-    if (!/^\d{6,15}$/.test(gid) || !ev.players.some(p => p[0] === user)) return reply({ error: 'unknown' }, 404, 60);
-    const list = await archive(user, month, current);
-    const g = list && list.find(x => idOf(x) === gid);
+    // both players: one archive can be a few minutes behind the other
+    const users = q.getAll('user').map(u => u.toLowerCase()).slice(0, 2);
+    if (!/^\d{6,15}$/.test(gid) || !users.length || !users.every(u => ev.players.some(p => p[0] === u))) return reply({ error: 'unknown' }, 404, 60);
+    let g = null;
+    for (const user of users) {
+      const list = await archive(user, month, current);
+      g = list && list.find(x => idOf(x) === gid);
+      if (g) break;
+    }
     if (!g) return reply({ error: 'missing' }, 404, LIVE_SECONDS);
     return reply({ pgn: tidyPgn(g.pgn, ev) }, 200, current ? LIVE_SECONDS : PAST_SECONDS);
   }
