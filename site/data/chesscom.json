@@ -1,0 +1,30 @@
+{
+  "events": [
+    {
+      "id": "scc-2026",
+      "name": "Speed Chess Championship 2026",
+      "start": "2026-11-16",
+      "end": "2027-02-08",
+      "parts": [["300+1", "5+1", 90], ["180+1", "3+1", 60], ["60+1", "1+1", 30]],
+      "rounds": ["Round of 16", "Quarterfinals", "Semifinals", "Final"],
+      "players": [
+        ["magnuscarlsen", "Carlsen, Magnus"],
+        ["sina-movahed", "Movahed, Sina"],
+        ["chesswarrior7197", "Abdusattorov, Nodirbek"],
+        ["vincentkeymer", "Keymer, Vincent"],
+        ["hikaru", "Nakamura, Hikaru"],
+        ["legendisback1", "Erdogmus, Yagiz Kaan"],
+        ["nihalsarin", "Sarin, Nihal"],
+        ["hansontwitch", "Niemann, Hans Moke"],
+        ["firouzja2003", "Firouzja, Alireza"],
+        ["sibelephant", "Artemiev, Vladislav"],
+        ["fabianocaruana", "Caruana, Fabiano"],
+        ["javokhir_sindarov05", "Sindarov, Javokhir"],
+        ["denlaz", "Lazavik, Denis"],
+        ["fairchess_on_youtube", "Andreikin, Dmitry"],
+        ["gmwso", "So, Wesley"],
+        ["rpragchess", "Praggnanandhaa R"]
+      ]
+    }
+  ]
+}

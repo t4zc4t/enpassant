@@ -3,5 +3,10 @@
     "match": "^FIDE ",
     "name": "FIDE",
     "channel": "UC9B47GnzCRFHTT1BIBWvStQ"
+  },
+  {
+    "match": "^Speed Chess Championship",
+    "name": "Chess.com",
+    "channel": "UCXuU9AyEyTVQbckeEJox-6A"
   }
 ]
