@@ -1,6 +1,7 @@
 // finds the video a channel is streaming right now, so the page can embed that video
 // (YouTube's "live_stream?channel=" embed no longer plays). Only channels in streams.json.
 const CACHE_SECONDS = 60;
+const KEEP_SECONDS = 15 * 60;
 
 export async function onRequestGet({ request, env, waitUntil }) {
   const url = new URL(request.url);
@@ -10,20 +11,31 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
   const cache = caches.default;
   const key = new Request(`${url.origin}/api/stream?channel=${channel}`);
+  const goodKey = new Request(`${key.url}&good=1`);
   const hit = await cache.match(key);
   if (hit) return hit;
 
-  let video = null, title = null;
-  try {
-    const page = await fetch(`https://www.youtube.com/channel/${channel}/live`, {
-      headers: { 'Accept-Language': 'en', Cookie: 'SOCS=CAI' },
-    }).then(r => r.text());
-    video = videoFrom(page);
-    if (video) title = titleFrom(page);
-  } catch { /* leave it empty, the page falls back to a link */ }
+  let video = null, title = null, answered = false;
+  for (let i = 0; i < 2 && !answered; i++) {
+    try {
+      const page = await fetch(`https://www.youtube.com/channel/${channel}/live`, {
+        headers: { 'Accept-Language': 'en', Cookie: 'SOCS=CAI' },
+      }).then(r => r.text());
+      // a consent or check page isn't an answer either way, so it gets one more try
+      answered = page.includes('ytInitialData');
+      video = videoFrom(page);
+      if (video) title = titleFrom(page);
+    } catch { /* tried again, then the last answer stands in */ }
+  }
 
-  const res = reply({ video, title }, 200);
+  // no real answer: the last live video found in the past few minutes stands in
+  if (!answered) {
+    const good = await cache.match(goodKey);
+    if (good) return reply(await good.json(), 200, 20);
+  }
+  const res = reply({ video, title }, 200, video ? CACHE_SECONDS : 20);
   waitUntil(cache.put(key, res.clone()));
+  if (video) waitUntil(cache.put(goodKey, reply({ video, title }, 200, KEEP_SECONDS)));
   return res;
 }
 
@@ -40,9 +52,9 @@ export function titleFrom(page) {
   return m ? m[1].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"') : null;
 }
 
-function reply(body, status) {
+function reply(body, status, seconds = CACHE_SECONDS) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${CACHE_SECONDS}` },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${seconds}` },
   });
 }
