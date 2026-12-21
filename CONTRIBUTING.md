@@ -101,7 +101,7 @@ EnPassant is a chess site, live at en-passant.pages.dev.
 
 - Theme is the Dazai look, Port Mafia dark by default and Detective Agency light.
 - The homepage keeps one featured game with the engine and a short list of other live events. Don't fill it with boards again. A live online match takes the featured board unless a title match is on.
-- YouTube is the only video, privacy mode, loaded on click, and shown only while the round is live and the channel is streaming.
+- YouTube is the only video, privacy mode, loaded on click, and shown only while the round is live and the channel is streaming. On the homepage, Watch the live broadcast and Open full game both go to the game page: Watch opens it with the video playing, Open full game with the watch button. The video fills the content width at 16:9.
 - Chess.com only through free live lookups within its terms, nothing stored. Online events (site/data/chesscom.json) come from its public API through our own server function, which caches a month's games for 30 seconds while it's current. Its live moves aren't public, so these events get no moving board: the live part is the official stream, and each game plays through on the homepage board once it's finished.
 - Lichess gets one request at a time, with a 60 second wait after a 429.
 - FIDE's rating list comes through the Worker relay because their site blocks GitHub runners.
@@ -154,3 +154,4 @@ Running it
 - 2026-12-21: The shared rules' master copy moved to site-starter, which is public, so no repo names another project.
 - 2026-12-21: Speed Chess Championship added through Chess.com's public API and our own server function, since it isn't on Lichess. No other free source has its live moves, so the live part is the official stream plus each game played through as soon as it's finished.
 - 2026-12-21: Footer line naming data sources removed, it broke the no-sources rule.
+- 2026-12-22: Homepage watch and open buttons go to the game page, the video plays there, full width. While an online match is on, its game pages carry the stream too.

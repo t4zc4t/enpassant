@@ -4,12 +4,18 @@ import { Viewer, readGame } from '/assets/viewer.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
 import { ClockChart } from '/assets/clocks.js';
 import { shareButton } from '/assets/sharecard.js';
-import { onlineEvents, eventGames, matchesOf, gameUrl, gamePgn, eventHref } from '/assets/online.js';
+import { onlineEvents, eventGames, matchesOf, liveOf, gameUrl, gamePgn, eventHref } from '/assets/online.js';
 
 const page = document.getElementById('game');
 const params = new URLSearchParams(location.search);
 const roundId = params.get('round');
 const gameId = params.get('game');
+// came here from Watch the live broadcast
+const watching = params.get('watch') === '1';
+if (watching) {
+  params.delete('watch');
+  history.replaceState(null, '', `${location.pathname}?${params}`);
+}
 const ok = id => id && /^[A-Za-z0-9]{8}$/.test(id);
 
 const head = {
@@ -79,8 +85,13 @@ async function onlineGame() {
   viewer.load(game, { at: 'end' });
   page.classList.add('ready');
   try {
-    const m = matchesOf(ev, await eventGames(ev)).find(x => x.games.some(g => g.id === gid));
+    const all = matchesOf(ev, await eventGames(ev));
+    const m = all.find(x => x.games.some(g => g.id === gid));
     if (!m) return;
+    // while this match is on, the page carries the stream
+    liveOf(ev, all).then(async on => {
+      if (on && on.a === m.a && on.b === m.b && on.from === m.from) watchPanel(page.querySelector('.game-watch'), await streamFor(ev.name), true, { open: watching });
+    }).catch(() => {});
     const g = m.games.find(x => x.id === gid);
     head.event.textContent = `${ev.name} · ${m.roundName} · game ${g.n}, ${g.part}`;
     const box = page.querySelector('.game-others');
@@ -113,7 +124,7 @@ async function onlineGame() {
   // the clock chart shows how a finished game ends, so it's hidden in spoiler-free mode
   if (!live) page.querySelector('.game-clock').classList.add('spoil');
 
-  streamFor(h.BroadcastName || h.Event).then(s => watchPanel(page.querySelector('.game-watch'), s, live));
+  streamFor(h.BroadcastName || h.Event).then(s => watchPanel(page.querySelector('.game-watch'), s, live, { open: watching }));
   const viewer = new Viewer(page.querySelector('.game-viewer'), { speed: 1800, engine: true });
   const clocks = new ClockChart(page.querySelector('.game-clock'), i => { viewer.stop(); viewer.go(i); });
   viewer.onPaint = (i, g) => clocks.show(i, g);
