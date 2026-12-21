@@ -335,7 +335,7 @@ export class Viewer {
       rows.push(li);
     }
     const r = this.game.headers.Result;
-    if (r && r !== '*') rows.push(el('li', 'vw-result', r.replace('1/2', '½')));
+    if (r && r !== '*') rows.push(el('li', 'vw-result', r.replace(/1\/2/g, '½')));
     this.list.replaceChildren(...rows);
   }
 

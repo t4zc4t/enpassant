@@ -13,15 +13,16 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const hit = await cache.match(key);
   if (hit) return hit;
 
-  let video = null;
+  let video = null, title = null;
   try {
     const page = await fetch(`https://www.youtube.com/channel/${channel}/live`, {
       headers: { 'Accept-Language': 'en', Cookie: 'SOCS=CAI' },
     }).then(r => r.text());
     video = videoFrom(page);
+    if (video) title = titleFrom(page);
   } catch { /* leave it empty, the page falls back to a link */ }
 
-  const res = reply({ video }, 200);
+  const res = reply({ video, title }, 200);
   waitUntil(cache.put(key, res.clone()));
   return res;
 }
@@ -31,6 +32,12 @@ export function videoFrom(page) {
   const m = page.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) ||
     page.match(/"currentVideoEndpoint":\{[^]*?"url":"\/watch\?v=([\w-]{11})/);
   return m ? m[1] : null;
+}
+
+// the live video's title, which names who is playing
+export function titleFrom(page) {
+  const m = page.match(/<meta name="title" content="([^"]{1,200})"/);
+  return m ? m[1].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"') : null;
 }
 
 function reply(body, status) {

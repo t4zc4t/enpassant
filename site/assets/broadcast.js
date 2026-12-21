@@ -11,6 +11,15 @@ export async function streamFor(eventName) {
   return list.find(s => new RegExp(s.match, 'i').test(eventName)) || null;
 }
 
+// what the channel is streaming right now: { video, title }, or nothing
+export async function streamNow(stream) {
+  if (!stream) return null;
+  try {
+    const d = await fetch(`/api/stream?channel=${encodeURIComponent(stream.channel)}`).then(r => r.json());
+    return d.video ? d : null;
+  } catch { return null; }
+}
+
 // shows the watch button only when the round is live and the channel really is streaming;
 // our own server finds the video, the visitor's browser doesn't touch YouTube until they click
 export async function watchPanel(host, stream, live = true) {
@@ -18,12 +27,9 @@ export async function watchPanel(host, stream, live = true) {
   host.hidden = true;
   host.replaceChildren();
   if (!stream || !live) return;
-  let video = null;
-  try {
-    video = (await fetch(`/api/stream?channel=${encodeURIComponent(stream.channel)}`).then(r => r.json())).video;
-  } catch { /* no button then */ }
-  if (!video) return;
-  button(host, stream, video);
+  const now = await streamNow(stream);
+  if (!now) return;
+  button(host, stream, now.video);
 }
 
 function button(host, stream, video) {

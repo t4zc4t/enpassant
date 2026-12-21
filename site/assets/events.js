@@ -4,7 +4,7 @@ import { chips, loadGames, pts, table, td } from '/assets/data.js';
 import { bars, card, columns, count, side, stack, stats } from '/assets/frame.js';
 import { fillRows, pager } from '/assets/layout.js';
 import { expected as fideExpected, ruleK, births } from '/assets/rating.js';
-import { onlineEvents, showing, eventGames, matchesOf, liveMatch, scoreLine, gameUrl, eventHref } from '/assets/online.js';
+import { onlineEvents, showing, eventGames, matchesOf, liveOf, scoreLine, gameUrl, eventHref } from '/assets/online.js';
 
 const page = document.getElementById('events');
 const note = page.querySelector('.data-note');
@@ -42,8 +42,7 @@ function eventCard(b, upcoming, done) {
 }
 
 // an online knockout from chesscom.json, on the same card
-function onlineCard(ev, matches) {
-  const live = liveMatch(matches);
+function onlineCard(ev, matches, live) {
   const last = matches[matches.length - 1];
   const a = el('a', 'ev-card');
   a.href = eventHref(ev);
@@ -60,7 +59,10 @@ function onlineCard(ev, matches) {
 async function onlineCards() {
   const out = [];
   for (const ev of (await onlineEvents()).filter(e => showing(e))) {
-    try { out.push(onlineCard(ev, matchesOf(ev, await eventGames(ev)))); } catch { /* the list works without it */ }
+    try {
+      const matches = matchesOf(ev, await eventGames(ev));
+      out.push(onlineCard(ev, matches, await liveOf(ev, matches)));
+    } catch { /* the list works without it */ }
   }
   return out;
 }
@@ -445,6 +447,8 @@ async function online(ev) {
   document.querySelector('.lede').textContent = ['Knockout', 'Online', span([Date.parse(ev.start), Date.parse(ev.end)])].join(' · ');
   note.textContent = 'Loading…';
   const matches = matchesOf(ev, await eventGames(ev, { fresh: true }));
+  const live = await liveOf(ev, matches);
+  if (live?.fresh) matches.push(live);
   const games = matches.flatMap(m => m.games);
   const decisive = games.filter(g => g.res !== '1/2-1/2').length;
   const points = new Map();
@@ -472,7 +476,6 @@ async function online(ev) {
   );
 
   body.replaceChildren();
-  const live = liveMatch(matches);
   const status = el('p', 'ev-status');
   if (live) status.append(el('span', 'tag live', 'Live'), document.createTextNode(` ${live.roundName}: ${short(live.nameA)} vs ${short(live.nameB)}`));
   else if (Date.now() > Date.parse(ev.end) + 86400000) status.append(document.createTextNode('Finished'));
