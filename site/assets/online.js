@@ -2,7 +2,7 @@
 import { get } from '/assets/board.js';
 import { pts } from '/assets/data.js';
 
-const LIVE_GAP = 20 * 60000;    // a match counts as on while games keep arriving
+const LIVE_GAP = 30 * 60000;    // a match counts as on while games keep arriving
 const MATCH_GAP = 6 * 3600000;  // a longer pause starts a new match
 const DAY = 86400000;
 
