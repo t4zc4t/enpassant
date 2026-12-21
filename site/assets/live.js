@@ -1,5 +1,5 @@
 // homepage and live page: the featured game up top, the other live games as cards
-import { API, Board, START, el, nice, short, human, eventName, get, gameLink, fmtClock, untilText, ratingChange } from '/assets/board.js';
+import { API, Board, START, el, nice, short, human, eventName, get, gameLink, lichessLink, fmtClock, untilText, ratingChange } from '/assets/board.js';
 import { births } from '/assets/rating.js';
 import { Viewer, readGame } from '/assets/viewer.js';
 import { fillRows, pager } from '/assets/layout.js';
@@ -48,7 +48,7 @@ async function startStage(top) {
   S.info = big;
   const ev = stage.querySelector('.stage-event');
   ev.textContent = eventName(big);
-  ev.href = big.round.url;
+  ev.href = lichessLink(big.round.url) || '/events';
   S.viewer = new Viewer(stage.querySelector('.stage-viewer'), { speed: 2800, engine: true });
   streamFor(big.tour.name).then(s => watchPanel(stage.querySelector('.stage-watch'), s, !!big.round.ongoing, { link: openHref }));
 

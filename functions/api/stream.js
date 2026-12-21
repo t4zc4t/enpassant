@@ -2,6 +2,7 @@
 // (YouTube's "live_stream?channel=" embed no longer plays). Only channels in streams.json.
 const CACHE_SECONDS = 60;
 const KEEP_SECONDS = 15 * 60;
+const PATIENCE = 8000;   // ms to wait for one answer
 
 export async function onRequestGet({ request, env, waitUntil }) {
   const url = new URL(request.url);
@@ -20,6 +21,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     try {
       const page = await fetch(`https://www.youtube.com/channel/${channel}/live`, {
         headers: { 'Accept-Language': 'en', Cookie: 'SOCS=CAI' },
+        signal: AbortSignal.timeout(PATIENCE),
       }).then(r => r.text());
       // a consent or check page isn't an answer either way, so it gets one more try
       answered = page.includes('ytInitialData');
@@ -47,7 +49,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
 // the channel's feed lists its newest videos, a live one included once it's scheduled
 async function newest(channel) {
   try {
-    const xml = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel}`).then(r => r.text());
+    const xml = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel}`, { signal: AbortSignal.timeout(PATIENCE) }).then(r => r.text());
     const entry = xml.split('<entry>')[1] || '';
     const video = (/<yt:videoId>([\w-]{11})<\/yt:videoId>/.exec(entry) || [])[1];
     const title = (/<title>([^<]{1,200})<\/title>/.exec(entry) || [])[1];

@@ -17,6 +17,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
@@ -26,13 +28,15 @@ jobs:
           FIDE_RELAY: https://en-passant-fide.nyxaroth-vt.workers.dev/players_list_xml.zip
       - name: Draw the share image
         run: |
-          python -m pip install --quiet pillow==13.0.0
+          python -m pip install --quiet --only-binary :all: --require-hashes -r pipeline/requirements.txt
           python pipeline/share.py
       - name: Write the pages
         run: python pipeline/pages.py
       - name: Check the pages
         run: python -m unittest discover -s tests
       - name: Commit if anything changed
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard site)" ]; then
             echo "nothing new"
@@ -42,5 +46,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site
           git commit -m "Rankings update"
-          git pull --rebase
-          git push
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$GITHUB_REF_NAME"

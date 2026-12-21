@@ -1,5 +1,5 @@
 // one game, full size: step through it, read every move, follow it live
-import { API, el, nice, short, get, gameLink } from '/assets/board.js';
+import { API, el, nice, short, get, gameLink, isId, roundData, lichessLink } from '/assets/board.js';
 import { Viewer, readGame } from '/assets/viewer.js';
 import { streamFor, watchPanel } from '/assets/broadcast.js';
 import { ClockChart } from '/assets/clocks.js';
@@ -16,7 +16,6 @@ if (watching) {
   params.delete('watch');
   history.replaceState(null, '', `${location.pathname}?${params}`);
 }
-const ok = id => id && /^[A-Za-z0-9]{8}$/.test(id);
 
 const head = {
   event: page.querySelector('.game-event'),
@@ -41,10 +40,9 @@ function status(h, live) {
   head.status.replaceChildren(...bits);
 }
 
-async function others() {
-  // the rest of the round, to hop between boards
+// the rest of the round, to hop between boards
+function others(data) {
   try {
-    const data = await get(`${API}/broadcast/-/-/${roundId}`);
     const box = page.querySelector('.game-others');
     const links = data.games.filter(g => g.id !== gameId).map(g => {
       const a = el('a', 'chip-link');
@@ -108,18 +106,20 @@ async function onlineGame() {
 
 (async () => {
   if (params.has('cc')) return onlineGame();
-  if (!ok(roundId) || !ok(gameId)) return fail('This link is missing the game it should open.');
+  if (!isId(roundId) || !isId(gameId)) return fail('This link is missing the game it should open.');
   const url = `${API}/study/${roundId}/${gameId}.pgn?clocks=true`;
-  let game;
-  try { game = readGame(await get(url, 'pgn')); }
-  catch (e) { return fail("Lichess didn't have this game, or couldn't be reached just now."); }
+  let game, round;
+  try {
+    round = await roundData(roundId);
+    game = readGame(await get(url, 'pgn'));
+  } catch (e) { return fail("Lichess didn't have this game, or couldn't be reached just now."); }
 
   const h = game.headers;
   const live = !h.Result || h.Result === '*';
   document.title = `${nice(h.White)} vs ${nice(h.Black)} · EnPassant`;
   head.title.textContent = `${short(h.White)} vs ${short(h.Black)}`;
   head.event.textContent = [h.BroadcastName || h.Event, h.Round ? `round ${h.Round.split('.')[0]}` : ''].filter(Boolean).join(' · ');
-  if (h.BroadcastURL) head.event.href = h.BroadcastURL;
+  head.event.href = lichessLink(h.BroadcastURL) || `/events?id=${encodeURIComponent(round.tour.id)}`;
   status(h, live);
   // the clock chart shows how a finished game ends, so it's hidden in spoiler-free mode
   if (!live) page.querySelector('.game-clock').classList.add('spoil');
@@ -131,16 +131,16 @@ async function onlineGame() {
   shareButton(page.querySelector('.game-share'), () => ({ game: viewer.game, index: viewer.index, live: viewer.live, link: location.href }));
   viewer.load(game, { at: 'end', live });
   page.classList.add('ready');
-  others();
+  others(round);
   // the round's live data says how long the player to move has been thinking
-  const thinkTime = async () => {
+  const thinkTime = async (r = null) => {
     try {
-      const r = await get(`${API}/broadcast/-/-/${roundId}`);
+      r = r || await roundData(roundId);
       const g = r.games.find(x => x.id === gameId);
       if (g && g.status === '*') viewer.setThink(g.thinkTime);
     } catch (e) { /* the clock just counts from now */ }
   };
-  if (live) thinkTime();
+  if (live) thinkTime(round);
 
   if (live) {
     const poll = async () => {

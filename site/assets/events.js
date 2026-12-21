@@ -1,5 +1,5 @@
 // the events page: current top events, then standings and win chances for one of them
-import { API, el, get, sleep, human, gameLink, nice, short, untilText } from '/assets/board.js';
+import { API, el, get, sleep, human, gameLink, tourData, nice, short, untilText } from '/assets/board.js';
 import { chips, loadGames, pts, table, td } from '/assets/data.js';
 import { bars, card, columns, count, side, stack, stats } from '/assets/frame.js';
 import { fillRows, pager } from '/assets/layout.js';
@@ -275,7 +275,7 @@ function pct(x) {
 
 async function one(id) {
   page.classList.add('is-one');
-  const full = await get(`${API}/broadcast/${id}`);
+  const full = await tourData(id);
   const t = full.tour;
   const tc = t.info?.fideTC || 'standard';
   document.title = `${t.name.split(' | ')[0]} · EnPassant`;

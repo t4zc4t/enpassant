@@ -36,6 +36,17 @@ class PagesTest(unittest.TestCase):
             self.assertTrue((pages.SITE / f"{path}.html").exists(), loc)
             self.assertNotIn("noindex", (pages.SITE / f"{path}.html").read_text(encoding="utf-8"))
 
+    def test_only_our_own_scripts_and_styles(self):
+        # the security policy blocks anything else
+        for name in self.files:
+            text = (pages.SITE / name).read_text(encoding="utf-8")
+            for src in re.findall(r'<script[^>]*src="([^"]*)"', text) + re.findall(r'<link rel="stylesheet" href="([^"]*)"', text):
+                self.assertTrue(src.startswith("/assets/"), f"{name} loads {src}")
+                self.assertTrue((pages.SITE / src.strip("/")).exists(), f"{name} loads {src}")
+            for tag in re.findall(r"<script(?![^>]*src=)[^>]*>", text):
+                self.assertIn("application/ld+json", tag, name)
+            self.assertIn("/assets/guard.js", text, name)
+
     def test_no_inline_styles(self):
         # the security policy blocks them
         for name in self.files:
